@@ -1,7 +1,7 @@
 import type Konva from "konva";
 
 import type { PosterElement } from "@/lib/document/schema";
-import { elementBounds } from "@/lib/layout/bounds";
+import { elementBounds, type Box } from "@/lib/layout/bounds";
 import {
   SNAP_DISTANCE_PX,
   snapMove,
@@ -9,6 +9,7 @@ import {
   snapTargets,
   type SnapTargets,
 } from "@/lib/layout/snapping";
+import { combineSnaps, snapSpacing } from "@/lib/layout/spacing";
 import { useEditorStore } from "@/lib/store/editorStore";
 import { useUiStore } from "@/lib/store/uiStore";
 
@@ -17,14 +18,14 @@ import { useUiStore } from "@/lib/store/uiStore";
  * starts: the targets (page + every other visible element) are computed once, since
  * they don't move while one element is being moved.
  */
-let session: { elementId: string; targets: SnapTargets } | null = null;
+let session: { elementId: string; targets: SnapTargets; others: Box[] } | null = null;
 
 export function startSnapSession(elementId: string) {
   const { document } = useEditorStore.getState();
   const others = document.elements
     .filter((el) => el.id !== elementId && !el.hidden)
     .map(elementBounds);
-  session = { elementId, targets: snapTargets(document.page, others) };
+  session = { elementId, targets: snapTargets(document.page, others), others };
 }
 
 export function endSnapSession() {
@@ -45,9 +46,23 @@ export function snapDrag(node: Konva.Node, element: PosterElement, altKey: boole
     return;
   }
   const box = elementBounds({ ...element, x: node.x(), y: node.y() });
-  const { dx, dy, guides } = snapMove(box, session.targets, threshold(node));
-  if (dx !== 0 || dy !== 0) node.position({ x: node.x() + dx, y: node.y() + dy });
-  useUiStore.getState().setGuides(guides);
+  const limit = threshold(node);
+  const edges = snapMove(box, session.targets, limit);
+  // Per axis: edge snap, equal-spacing snap, or both when they agree.
+  const x = combineSnaps(
+    { offset: edges.dx, snapped: edges.guides.some((g) => g.axis === "x") },
+    snapSpacing(box, session.others, "x", limit),
+  );
+  const y = combineSnaps(
+    { offset: edges.dy, snapped: edges.guides.some((g) => g.axis === "y") },
+    snapSpacing(box, session.others, "y", limit),
+  );
+
+  if (x.offset !== 0 || y.offset !== 0) {
+    node.position({ x: node.x() + x.offset, y: node.y() + y.offset });
+  }
+  const guides = edges.guides.filter((g) => (g.axis === "x" ? x.keepEdges : y.keepEdges));
+  useUiStore.getState().setGuides(guides, [...x.markers, ...y.markers]);
 }
 
 const ANCHOR_AXES: Record<string, { x: boolean; y: boolean }> = {

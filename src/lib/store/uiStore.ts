@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import type { Guide } from "@/lib/layout/snapping";
+import type { SpacingMarker } from "@/lib/layout/spacing";
 
 /**
  * Editor UI state that isn't part of the poster: no undo history, not saved with the
@@ -11,26 +12,27 @@ type UiState = {
   snapEnabled: boolean;
   /** Snap guides to draw right now (during a drag or resize). */
   guides: Guide[];
+  /** Equal-spacing markers to draw right now (during a drag). */
+  spacing: SpacingMarker[];
   toggleSnap: () => void;
-  setGuides: (guides: Guide[]) => void;
+  setGuides: (guides: Guide[], spacing?: SpacingMarker[]) => void;
 };
 
-const sameGuides = (a: Guide[], b: Guide[]) =>
+/** Shallow equality for lists of flat objects (guides, markers). */
+const sameList = <T extends Record<string, unknown>>(a: T[], b: T[]) =>
   a.length === b.length &&
-  a.every(
-    (g, i) =>
-      g.axis === b[i]!.axis &&
-      g.position === b[i]!.position &&
-      g.start === b[i]!.start &&
-      g.end === b[i]!.end,
-  );
+  a.every((item, i) => Object.keys(item).every((key) => item[key] === b[i]![key]));
 
 export const useUiStore = create<UiState>()((set, get) => ({
   snapEnabled: true,
   guides: [],
+  spacing: [],
   toggleSnap: () => set((s) => ({ snapEnabled: !s.snapEnabled })),
   // Skip identical updates: this runs on every drag frame.
-  setGuides: (guides) => {
-    if (!sameGuides(get().guides, guides)) set({ guides });
+  setGuides: (guides, spacing = []) => {
+    const current = get();
+    if (!sameList(current.guides, guides) || !sameList(current.spacing, spacing)) {
+      set({ guides, spacing });
+    }
   },
 }));

@@ -1,5 +1,6 @@
 import { DEFAULT_FONT_FAMILY } from "@/lib/fonts/registry";
 
+import { newId } from "./newId";
 import { getPageDimensions } from "./pageSizes";
 import {
   DOCUMENT_VERSION,
@@ -8,8 +9,6 @@ import {
   type PosterDocument,
   type PosterElement,
 } from "./schema";
-
-const newId = () => crypto.randomUUID();
 
 export function createDocument(name = "Untitled poster"): PosterDocument {
   const { width, height } = getPageDimensions("A4", "portrait");

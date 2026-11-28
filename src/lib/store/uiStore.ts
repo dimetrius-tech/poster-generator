@@ -8,16 +8,22 @@ import type { SpacingMarker } from "@/lib/layout/spacing";
  * document. (Kept apart from the editor store so guides changing on every drag frame
  * don't touch the document or its history.)
  */
+/** "idle": nothing to save yet (a new, untouched poster). */
+export type SaveStatus = "idle" | "saving" | "saved" | "error";
+
 type UiState = {
   snapEnabled: boolean;
   /** Snap guides to draw right now (during a drag or resize). */
   guides: Guide[];
   /** Equal-spacing markers to draw right now (during a drag). */
   spacing: SpacingMarker[];
+  /** Autosave state, shown in the header. */
+  saveStatus: SaveStatus;
   /** A short message shown over the canvas (e.g. a rejected image drop), or null. */
   notice: string | null;
   toggleSnap: () => void;
   setNotice: (notice: string | null) => void;
+  setSaveStatus: (status: SaveStatus) => void;
   setGuides: (guides: Guide[], spacing?: SpacingMarker[]) => void;
 };
 
@@ -31,8 +37,10 @@ export const useUiStore = create<UiState>()((set, get) => ({
   guides: [],
   spacing: [],
   notice: null,
+  saveStatus: "idle",
   toggleSnap: () => set((s) => ({ snapEnabled: !s.snapEnabled })),
   setNotice: (notice) => set({ notice }),
+  setSaveStatus: (saveStatus) => set({ saveStatus }),
   // Skip identical updates: this runs on every drag frame.
   setGuides: (guides, spacing = []) => {
     const current = get();

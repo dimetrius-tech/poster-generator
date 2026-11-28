@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDocument } from "@/lib/document/factories";
 
-import { redo, sortByZIndex, undo, useEditorStore } from "./editorStore";
+import { loadDocument, redo, sortByZIndex, undo, useEditorStore } from "./editorStore";
 import { beginGesture, endGesture } from "./history";
 
 const store = useEditorStore;
@@ -244,6 +244,19 @@ describe("gestures never swallow unrelated actions", () => {
     expect(elements()).toHaveLength(2);
     undo();
     expect(elements()).toHaveLength(1); // only the duplicate is undone
+  });
+});
+
+describe("loadDocument", () => {
+  it("replaces the poster, clears the selection and the undo history", () => {
+    store.getState().addElement("shape");
+    const other = { ...createDocument(), name: "Opened draft" };
+    loadDocument(other);
+    expect(store.getState().document).toBe(other);
+    expect(store.getState().selectedId).toBeNull();
+    expect(history().pastStates).toHaveLength(0);
+    undo(); // nothing to undo into
+    expect(store.getState().document).toBe(other);
   });
 });
 

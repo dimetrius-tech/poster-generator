@@ -4,11 +4,17 @@ import { useEffect, useState } from "react";
 
 import { loadCanvasFonts } from "@/lib/fonts/registry";
 
+import { DraftNotFound } from "./DraftNotFound";
 import { EditorSkeleton } from "./EditorSkeleton";
 import { EditorWorkspace } from "./EditorWorkspace";
+import { openSession } from "./openSession";
 
 export function Editor() {
+  // Decided once per visit: which draft to open (or a new poster).
+  const [session] = useState(openSession);
   const fontsReady = useFontsReady();
+
+  if (session.status === "not-found") return <DraftNotFound message={session.message} />;
   return fontsReady ? <EditorWorkspace /> : <EditorSkeleton />;
 }
 

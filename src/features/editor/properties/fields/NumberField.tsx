@@ -50,6 +50,9 @@ export function NumberField({
 
   /** Commits `raw` if it's a valid number; returns the text the field should now show. */
   const commit = (raw: string): string => {
+    // Untouched text is the *rounded* display of the value. Committing it would silently
+    // round the value (e.g. 100.1234 → 100.12) and add an undo step just for focusing.
+    if (raw === format(value)) return raw;
     const parsed = Number(raw.replace(",", "."));
     if (raw.trim() === "" || !Number.isFinite(parsed)) return format(value);
     const next = Number(clamp(parsed, min, max).toFixed(precision));
@@ -88,7 +91,7 @@ export function NumberField({
           onChange={(e) => setDraft(e.target.value)}
           onFocus={(e) => {
             setDraft(format(value));
-            beginGesture();
+            beginGesture("field");
             e.currentTarget.select();
           }}
           onBlur={() => {

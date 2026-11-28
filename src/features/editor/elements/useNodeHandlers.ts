@@ -50,12 +50,12 @@ export function useNodeHandlers(element: PosterElement) {
     // Double-click jumps to the element's main field (text, amount, QR link) in the panel.
     onDblClick: focusPrimaryField,
     onDblTap: focusPrimaryField,
-    onDragStart: beginGesture,
+    onDragStart: () => beginGesture("canvas"),
     onDragEnd: (e: KonvaEventObject<DragEvent>) => {
       commitNode(e.target);
       endGesture();
     },
-    onTransformStart: beginGesture,
+    onTransformStart: () => beginGesture("canvas"),
     onTransform: (e: KonvaEventObject<Event>) => commitNode(e.target),
     onTransformEnd: (e: KonvaEventObject<Event>) => {
       commitNode(e.target);

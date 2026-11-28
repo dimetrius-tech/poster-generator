@@ -39,7 +39,7 @@ export function ColorField({ id, label, value, onChange }: ColorFieldProps) {
           aria-label={`${label} picker`}
           value={toPickerColor(value)}
           onChange={(e) => onChange(e.target.value)}
-          onFocus={beginGesture}
+          onFocus={() => beginGesture("field")}
           onBlur={endGesture}
           className="size-7 shrink-0 cursor-pointer rounded-md border bg-transparent p-0.5"
         />

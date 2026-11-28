@@ -5,6 +5,6 @@ import { beginGesture, endGesture } from "@/lib/store/history";
  * typing a word, or dragging through colours in the native picker.
  */
 export const gestureHandlers = {
-  onFocus: beginGesture,
+  onFocus: () => beginGesture("field"),
   onBlur: endGesture,
 } as const;

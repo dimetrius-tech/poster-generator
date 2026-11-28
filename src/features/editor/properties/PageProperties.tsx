@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import { PAGE_SIZES } from "@/lib/document/pageSizes";
@@ -15,7 +15,10 @@ export function PageProperties() {
   const document = useEditorStore((s) => s.document);
   const renameDocument = useEditorStore((s) => s.renameDocument);
   const setPageBackground = useEditorStore((s) => s.setPageBackground);
-  const [name, setName] = useState(document.name);
+  // A draft exists only while the name field is focused, so undo/redo of a rename
+  // shows up immediately (same pattern as NumberField).
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const cancelled = useRef(false);
 
   const { page } = document;
   return (
@@ -25,13 +28,21 @@ export function PageProperties() {
           <Input
             id="prop-document-name"
             className="h-7 text-sm"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            value={nameDraft ?? document.name}
+            onFocus={() => setNameDraft(document.name)}
+            onChange={(e) => setNameDraft(e.target.value)}
             onBlur={() => {
-              renameDocument(name);
-              setName(name.trim() || "Untitled poster");
+              if (nameDraft !== null && !cancelled.current) renameDocument(nameDraft);
+              cancelled.current = false;
+              setNameDraft(null);
             }}
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+              if (e.key === "Escape") {
+                cancelled.current = true;
+                e.currentTarget.blur();
+              }
+            }}
           />
         </FieldRow>
       </PanelSection>

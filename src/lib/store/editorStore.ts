@@ -1,7 +1,18 @@
+import { temporal } from "zundo";
 import { create } from "zustand";
 
+import { duplicate } from "@/lib/document/duplicate";
 import { createDocument, createElement } from "@/lib/document/factories";
-import type { ElementType, PosterDocument, PosterElement } from "@/lib/document/schema";
+import {
+  pageSchema,
+  posterElementSchema,
+  type ElementType,
+  type PosterDocument,
+  type PosterElement,
+} from "@/lib/document/schema";
+import { reorder, type ReorderDirection } from "@/lib/document/zOrder";
+
+import { groupGestures } from "./history";
 
 /**
  * Fields that can be patched on an element. `id` and `type` never change.
@@ -13,45 +24,146 @@ export type ElementPatch = PosterElement extends infer E
     : never
   : never;
 
+export type UpdateOptions = {
+  /**
+   * `false` keeps the change out of undo history. Used for sizes Konva measures from
+   * text: re-measuring after an undo must not erase the redo history.
+   */
+  track?: boolean;
+};
+
 export type EditorState = {
-  /** The poster. Only this part will be tracked by undo/redo (Phase 2). */
+  /** The poster. The only part tracked by undo/redo. */
   document: PosterDocument;
-  /** UI state, kept outside the document. */
+  /** UI state, kept outside the document (not part of undo history). */
   selectedId: string | null;
 
   /** Adds a new element with defaults, selects it, and returns its id. */
   addElement: (type: ElementType) => string;
-  updateElement: (id: string, patch: ElementPatch) => void;
+  /** Merges `patch` into an element. Ignored (with a dev warning) if the result is invalid. */
+  updateElement: (id: string, patch: ElementPatch, options?: UpdateOptions) => void;
+  deleteElement: (id: string) => void;
+  /** Copies an element on top of the stack, selects the copy, and returns its id. */
+  duplicateElement: (id: string) => string | null;
+  reorderElement: (id: string, direction: ReorderDirection) => void;
+  setPageBackground: (color: string) => void;
+  renameDocument: (name: string) => void;
   selectElement: (id: string | null) => void;
 };
 
-export const useEditorStore = create<EditorState>()((set, get) => ({
-  document: createDocument(),
-  selectedId: null,
+type TrackedState = Pick<EditorState, "document">;
 
-  addElement: (type) => {
-    const { document } = get();
-    const element = createElement(type, document.page, document.elements);
-    set({
-      document: { ...document, elements: [...document.elements, element] },
-      selectedId: element.id,
-    });
-    return element.id;
-  },
+export const useEditorStore = create<EditorState>()(
+  temporal(
+    (set, get) => ({
+      document: createDocument(),
+      selectedId: null,
 
-  updateElement: (id, patch) =>
-    set(({ document }) => ({
-      document: {
-        ...document,
-        elements: document.elements.map((el) =>
-          // The cast is safe: the patch can't change `type`, so the element keeps its variant.
-          el.id === id ? ({ ...el, ...patch } as PosterElement) : el,
-        ),
+      addElement: (type) => {
+        const { document } = get();
+        const element = createElement(type, document.page, document.elements);
+        set({
+          document: { ...document, elements: [...document.elements, element] },
+          selectedId: element.id,
+        });
+        return element.id;
       },
-    })),
 
-  selectElement: (id) => set({ selectedId: id }),
-}));
+      updateElement: (id, patch, options) => {
+        const { document } = get();
+        const current = document.elements.find((el) => el.id === id);
+        if (!current) return;
+
+        // Validate the merged element, so the document can never become invalid.
+        // Parsing also drops fields that don't belong to this element type.
+        const result = posterElementSchema.safeParse({ ...current, ...patch });
+        if (!result.success) {
+          if (process.env.NODE_ENV !== "production") {
+            console.warn("Ignored invalid element update", patch, result.error.issues);
+          }
+          return;
+        }
+
+        const apply = () =>
+          set({
+            document: {
+              ...document,
+              elements: document.elements.map((el) => (el.id === id ? result.data : el)),
+            },
+          });
+
+        if (options?.track === false) {
+          const history = useEditorStore.temporal.getState();
+          const wasTracking = history.isTracking;
+          history.pause();
+          apply();
+          if (wasTracking) history.resume();
+        } else {
+          apply();
+        }
+      },
+
+      deleteElement: (id) =>
+        set(({ document, selectedId }) => ({
+          document: { ...document, elements: document.elements.filter((el) => el.id !== id) },
+          selectedId: selectedId === id ? null : selectedId,
+        })),
+
+      duplicateElement: (id) => {
+        const { document } = get();
+        const original = document.elements.find((el) => el.id === id);
+        if (!original) return null;
+        const copy = duplicate(original, document.elements);
+        set({
+          document: { ...document, elements: [...document.elements, copy] },
+          selectedId: copy.id,
+        });
+        return copy.id;
+      },
+
+      reorderElement: (id, direction) =>
+        set(({ document }) => ({
+          document: { ...document, elements: reorder(document.elements, id, direction) },
+        })),
+
+      setPageBackground: (color) => {
+        const { document } = get();
+        const page = pageSchema.safeParse({ ...document.page, background: color });
+        if (page.success) set({ document: { ...document, page: page.data } });
+      },
+
+      renameDocument: (name) =>
+        set(({ document }) => ({
+          document: { ...document, name: name.trim() || "Untitled poster" },
+        })),
+
+      selectElement: (id) => set({ selectedId: id }),
+    }),
+    {
+      // Only the document is history; selection changes never create undo steps.
+      partialize: (state): TrackedState => ({ document: state.document }),
+      equality: (past, current) => past.document === current.document,
+      limit: 100,
+      handleSet: (record) => groupGestures(record),
+    },
+  ),
+);
+
+/** Undo/redo, plus clearing a selection that points at an element that no longer exists. */
+export function undo() {
+  useEditorStore.temporal.getState().undo();
+  dropStaleSelection();
+}
+
+export function redo() {
+  useEditorStore.temporal.getState().redo();
+  dropStaleSelection();
+}
+
+function dropStaleSelection() {
+  const { document, selectedId, selectElement } = useEditorStore.getState();
+  if (selectedId && !document.elements.some((el) => el.id === selectedId)) selectElement(null);
+}
 
 /**
  * Elements in drawing order (lowest zIndex first). A plain helper, not a store selector:

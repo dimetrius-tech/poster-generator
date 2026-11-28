@@ -6,12 +6,15 @@ import type { KonvaEventObject } from "konva/lib/Node";
 import type { PosterElement } from "@/lib/document/schema";
 import { transformElement } from "@/lib/document/transform";
 import { useEditorStore } from "@/lib/store/editorStore";
+import { beginGesture, endGesture } from "@/lib/store/history";
 
 /**
  * Props shared by every element's root Konva Group: position, selection, drag, and
  * resize/rotate. Size is never kept as Konva scale. During a transform, the scale is
  * folded into the element on every frame (see `transformElement` for the per-type
  * rules), so text and strokes never look stretched.
+ *
+ * Each drag or transform is wrapped in a gesture, so it becomes one undo step.
  */
 export function useNodeHandlers(element: PosterElement) {
   const updateElement = useEditorStore((s) => s.updateElement);
@@ -42,8 +45,16 @@ export function useNodeHandlers(element: PosterElement) {
     draggable: !element.locked,
     onMouseDown: () => selectElement(element.id),
     onTouchStart: () => selectElement(element.id),
-    onDragEnd: (e: KonvaEventObject<DragEvent>) => commitNode(e.target),
+    onDragStart: beginGesture,
+    onDragEnd: (e: KonvaEventObject<DragEvent>) => {
+      commitNode(e.target);
+      endGesture();
+    },
+    onTransformStart: beginGesture,
     onTransform: (e: KonvaEventObject<Event>) => commitNode(e.target),
-    onTransformEnd: (e: KonvaEventObject<Event>) => commitNode(e.target),
+    onTransformEnd: (e: KonvaEventObject<Event>) => {
+      commitNode(e.target);
+      endGesture();
+    },
   };
 }

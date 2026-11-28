@@ -10,7 +10,9 @@ import { useEditorStore } from "@/lib/store/editorStore";
 
 import { Canvas, CANVAS_PADDING } from "./Canvas";
 import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
+import { HistoryControls } from "./HistoryControls";
 import { ToolRail } from "./ToolRail";
+import { useEditorShortcuts } from "./useEditorShortcuts";
 import { useElementSize } from "./useElementSize";
 import { ZoomControls } from "./ZoomControls";
 
@@ -24,6 +26,7 @@ export function EditorWorkspace() {
   // `null` means "fit to screen", which follows window resizes.
   const [manualZoom, setManualZoom] = useState<number | null>(null);
   const zoom = manualZoom ?? (viewport ? fitZoom(viewport, page, CANVAS_PADDING) : 1);
+  useEditorShortcuts();
 
   return (
     <div className="flex h-dvh flex-col">
@@ -36,6 +39,9 @@ export function EditorWorkspace() {
           <ArrowLeftIcon aria-hidden="true" />
         </Link>
         <h1 className="truncate text-sm font-medium">{name}</h1>
+        <div className="ml-4">
+          <HistoryControls />
+        </div>
         <div className="ml-auto">
           <ZoomControls
             zoom={zoom}

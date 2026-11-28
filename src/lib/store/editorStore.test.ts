@@ -1,29 +1,37 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDocument } from "@/lib/document/factories";
 
-import { sortByZIndex, useEditorStore } from "./editorStore";
+import { redo, sortByZIndex, undo, useEditorStore } from "./editorStore";
+import { beginGesture, endGesture } from "./history";
 
 const store = useEditorStore;
+const history = () => store.temporal.getState();
+const elements = () => store.getState().document.elements;
 
 beforeEach(() => {
   store.setState({ document: createDocument(), selectedId: null });
+  history().clear();
 });
 
-describe("editorStore", () => {
+afterEach(() => {
+  endGesture();
+  vi.restoreAllMocks();
+});
+
+describe("editorStore actions", () => {
   it("adds an element and selects it", () => {
     const id = store.getState().addElement("text");
-    const { document, selectedId } = store.getState();
-    expect(document.elements).toHaveLength(1);
-    expect(document.elements[0]).toMatchObject({ id, type: "text" });
-    expect(selectedId).toBe(id);
+    expect(elements()).toHaveLength(1);
+    expect(elements()[0]).toMatchObject({ id, type: "text" });
+    expect(store.getState().selectedId).toBe(id);
   });
 
   it("updates only the targeted element", () => {
     const a = store.getState().addElement("shape");
     const b = store.getState().addElement("shape");
     store.getState().updateElement(a, { x: 5, rotation: 45 });
-    const [elA, elB] = store.getState().document.elements;
+    const [elA, elB] = elements();
     expect(elA).toMatchObject({ id: a, x: 5, rotation: 45 });
     expect(elB?.id).toBe(b);
     expect(elB?.rotation).toBe(0);
@@ -32,26 +40,120 @@ describe("editorStore", () => {
   it("can patch type-specific fields", () => {
     const id = store.getState().addElement("price");
     store.getState().updateElement(id, { amount: 9.5 });
-    expect(store.getState().document.elements[0]).toMatchObject({ amount: 9.5 });
+    expect(elements()[0]).toMatchObject({ amount: 9.5 });
   });
 
-  it("selects and deselects", () => {
+  it("rejects updates that would make the element invalid", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const id = store.getState().addElement("shape");
+    const before = elements()[0];
+    store.getState().updateElement(id, { width: -10 });
+    store.getState().updateElement(id, { fill: "red" }); // not a hex color
+    expect(elements()[0]).toEqual(before);
+    expect(console.warn).toHaveBeenCalledTimes(2);
+  });
+
+  it("drops fields that belong to another element type", () => {
+    const id = store.getState().addElement("text");
+    // A price field on a text element: TypeScript allows it (union patch), validation drops it.
+    store.getState().updateElement(id, { amount: 5, x: 3 } as never);
+    expect(elements()[0]).not.toHaveProperty("amount");
+    expect(elements()[0]?.x).toBe(3);
+  });
+
+  it("deletes an element and clears its selection", () => {
     const id = store.getState().addElement("qr");
-    store.getState().selectElement(null);
+    store.getState().deleteElement(id);
+    expect(elements()).toHaveLength(0);
     expect(store.getState().selectedId).toBeNull();
+  });
+
+  it("duplicates an element on top and selects the copy", () => {
+    const id = store.getState().addElement("label");
+    const copyId = store.getState().duplicateElement(id);
+    expect(elements()).toHaveLength(2);
+    expect(store.getState().selectedId).toBe(copyId);
+    expect(sortByZIndex(elements()).at(-1)?.id).toBe(copyId);
+  });
+
+  it("reorders elements", () => {
+    const a = store.getState().addElement("shape");
+    const b = store.getState().addElement("shape");
+    store.getState().reorderElement(a, "front");
+    expect(sortByZIndex(elements()).map((el) => el.id)).toEqual([b, a]);
+  });
+
+  it("sets the page background only to valid colors", () => {
+    store.getState().setPageBackground("#ff0000");
+    store.getState().setPageBackground("not-a-color");
+    expect(store.getState().document.page.background).toBe("#ff0000");
+  });
+
+  it("renames the document, falling back to a default for blank names", () => {
+    store.getState().renameDocument("  Summer sale  ");
+    expect(store.getState().document.name).toBe("Summer sale");
+    store.getState().renameDocument("   ");
+    expect(store.getState().document.name).toBe("Untitled poster");
+  });
+});
+
+describe("undo history", () => {
+  it("undoes and redoes document changes", () => {
+    const id = store.getState().addElement("shape");
+    store.getState().updateElement(id, { x: 10 });
+    undo();
+    expect(elements()[0]?.x).not.toBe(10);
+    redo();
+    expect(elements()[0]?.x).toBe(10);
+  });
+
+  it("does not record selection changes", () => {
+    const id = store.getState().addElement("shape");
+    const steps = history().pastStates.length;
+    store.getState().selectElement(null);
     store.getState().selectElement(id);
-    expect(store.getState().selectedId).toBe(id);
+    expect(history().pastStates.length).toBe(steps);
+  });
+
+  it("records a whole gesture as one step", () => {
+    const id = store.getState().addElement("shape");
+    const startX = elements()[0]!.x;
+    const steps = history().pastStates.length;
+
+    beginGesture();
+    for (let i = 1; i <= 20; i++) store.getState().updateElement(id, { x: startX + i });
+    endGesture();
+
+    expect(history().pastStates.length).toBe(steps + 1);
+    undo();
+    expect(elements()[0]?.x).toBe(startX);
+  });
+
+  it("keeps measured sizes out of history, so redo survives re-measuring", () => {
+    const id = store.getState().addElement("text");
+    store.getState().updateElement(id, { text: "Longer text" });
+    undo();
+    // The canvas re-measures after undo and writes the height untracked…
+    store.getState().updateElement(id, { height: 99 }, { track: false });
+    // …which must not wipe the redo history.
+    expect(history().futureStates.length).toBe(1);
+    redo();
+    expect(elements()[0]).toMatchObject({ text: "Longer text" });
+  });
+
+  it("clears a selection that points at an element removed by undo", () => {
+    store.getState().addElement("shape");
+    undo();
+    expect(elements()).toHaveLength(0);
+    expect(store.getState().selectedId).toBeNull();
   });
 });
 
 describe("sortByZIndex", () => {
   it("orders by zIndex without mutating the input", () => {
     const ids = (["text", "shape", "qr"] as const).map((t) => store.getState().addElement(t));
-    const elements = store.getState().document.elements.map((el, i) => ({
-      ...el,
-      zIndex: [2, 0, 1][i]!,
-    }));
-    expect(sortByZIndex(elements).map((el) => el.id)).toEqual([ids[1], ids[2], ids[0]]);
-    expect(elements.map((el) => el.id)).toEqual(ids);
+    const list = elements().map((el, i) => ({ ...el, zIndex: [2, 0, 1][i]! }));
+    expect(sortByZIndex(list).map((el) => el.id)).toEqual([ids[1], ids[2], ids[0]]);
+    expect(list.map((el) => el.id)).toEqual(ids);
   });
 });

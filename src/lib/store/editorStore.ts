@@ -269,3 +269,17 @@ function shallowEqual(a: Record<string, unknown>, b: Record<string, unknown>): b
  */
 export const sortByZIndex = (elements: readonly PosterElement[]): PosterElement[] =>
   [...elements].sort((a, b) => a.zIndex - b.zIndex);
+
+/**
+ * Replaces the poster (opening a draft or starting a new one). Not an undoable change:
+ * the undo history is cleared, so undo can't jump back into a different poster.
+ */
+export function loadDocument(document: PosterDocument) {
+  endGesture();
+  const history = useEditorStore.temporal.getState();
+  history.pause();
+  useEditorStore.setState({ document, selectedId: null });
+  history.resume();
+  history.clear();
+  resizeChain = null;
+}

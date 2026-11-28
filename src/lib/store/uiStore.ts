@@ -14,7 +14,10 @@ type UiState = {
   guides: Guide[];
   /** Equal-spacing markers to draw right now (during a drag). */
   spacing: SpacingMarker[];
+  /** A short message shown over the canvas (e.g. a rejected image drop), or null. */
+  notice: string | null;
   toggleSnap: () => void;
+  setNotice: (notice: string | null) => void;
   setGuides: (guides: Guide[], spacing?: SpacingMarker[]) => void;
 };
 
@@ -27,7 +30,9 @@ export const useUiStore = create<UiState>()((set, get) => ({
   snapEnabled: true,
   guides: [],
   spacing: [],
+  notice: null,
   toggleSnap: () => set((s) => ({ snapEnabled: !s.snapEnabled })),
+  setNotice: (notice) => set({ notice }),
   // Skip identical updates: this runs on every drag frame.
   setGuides: (guides, spacing = []) => {
     const current = get();

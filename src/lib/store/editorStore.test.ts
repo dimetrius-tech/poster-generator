@@ -27,6 +27,20 @@ describe("editorStore actions", () => {
     expect(store.getState().selectedId).toBe(id);
   });
 
+  it("adds an image element sized to the image and centred where it was dropped", () => {
+    const id = store
+      .getState()
+      .addImageElement({ assetId: "asset-1", width: 4000, height: 2000 }, { x: 200, y: 300 });
+    const el = elements().find((e) => e.id === id)!;
+    const page = store.getState().document.page;
+    expect(el).toMatchObject({ type: "image", assetId: "asset-1" });
+    expect(el.width).toBeCloseTo(page.width * 0.6, 1); // limited by 60 % of the page
+    expect(el.width / el.height).toBeCloseTo(2, 2); // keeps the image's proportions
+    expect(el.x + el.width / 2).toBeCloseTo(200, 1);
+    expect(el.y + el.height / 2).toBeCloseTo(300, 1);
+    expect(store.getState().selectedId).toBe(id);
+  });
+
   it("updates only the targeted element", () => {
     const a = store.getState().addElement("shape");
     const b = store.getState().addElement("shape");

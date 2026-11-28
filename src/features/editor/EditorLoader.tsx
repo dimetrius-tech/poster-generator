@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { Suspense } from "react";
 
 import { EditorSkeleton } from "./EditorSkeleton";
 
@@ -15,5 +16,10 @@ const Editor = dynamic(() => import("./Editor").then((m) => m.Editor), {
 });
 
 export function EditorLoader() {
-  return <Editor />;
+  // The editor reads `?draft=` with useSearchParams, which Next.js wants inside Suspense.
+  return (
+    <Suspense fallback={<EditorSkeleton />}>
+      <Editor />
+    </Suspense>
+  );
 }

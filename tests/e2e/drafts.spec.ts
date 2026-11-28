@@ -74,6 +74,24 @@ test("the start screen lists drafts and opens them", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Summer sale");
 });
 
+// Regression: the editor used to read the draft id from window.location, which isn't
+// updated yet when a client-side navigation renders the editor. Once the editor's code
+// was cached, a draft card opened an empty new poster instead.
+test("a draft card opens its draft every time, also when the editor code is cached", async ({
+  page,
+}) => {
+  const id = await makeDraft(page, "Repeat visit");
+  for (let visit = 0; visit < 3; visit++) {
+    await page.goto("/");
+    await page.getByRole("link", { name: 'Open "Repeat visit"' }).click();
+    await expect(page).toHaveURL(new RegExp(`draft=${id}`));
+    await page.waitForFunction(() => window.__editor !== undefined);
+    const doc = await page.evaluate(() => window.__editor!.store.getState().document);
+    expect(doc.id).toBe(id);
+    expect(doc.elements).toHaveLength(1);
+  }
+});
+
 test("drafts can be renamed, duplicated and deleted", async ({ page }) => {
   await makeDraft(page, "Coffee promo");
   await page.goto("/");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { loadCanvasFonts } from "@/lib/fonts/registry";
@@ -10,8 +11,11 @@ import { EditorWorkspace } from "./EditorWorkspace";
 import { openSession } from "./openSession";
 
 export function Editor() {
+  // Read from the router, not window.location: after a client-side navigation (e.g. a
+  // draft card's <Link>), this renders before the browser's address is updated.
+  const draftId = useSearchParams().get("draft");
   // Decided once per visit: which draft to open (or a new poster).
-  const [session] = useState(openSession);
+  const [session] = useState(() => openSession(draftId));
   const fontsReady = useFontsReady();
 
   if (session.status === "not-found") return <DraftNotFound message={session.message} />;

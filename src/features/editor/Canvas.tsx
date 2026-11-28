@@ -8,6 +8,7 @@ import { Group, Layer, Rect, Stage } from "react-konva";
 import { sortByZIndex, useEditorStore } from "@/lib/store/editorStore";
 
 import { GuidesLayer } from "./GuidesLayer";
+import { ImageDropZone } from "./ImageDropZone";
 import { exposeTestHooks } from "./testHooks";
 import { ElementNode } from "./elements/ElementNode";
 import { SelectionTransformer } from "./SelectionTransformer";
@@ -50,35 +51,44 @@ export function Canvas({ viewport, zoom }: CanvasProps) {
     if (target === target.getStage() || target.hasName("page")) selectElement(null);
   };
 
+  // Screen position → page points, for dropping image files.
+  const toPage = (clientX: number, clientY: number) => {
+    const rect = stageRef.current?.container().getBoundingClientRect();
+    if (!rect) return { x: page.width / 2, y: page.height / 2 };
+    return { x: (clientX - rect.left - offsetX) / zoom, y: (clientY - rect.top - offsetY) / zoom };
+  };
+
   return (
-    <Stage
-      ref={stageRef}
-      width={stageWidth}
-      height={stageHeight}
-      onMouseDown={handlePointerDown}
-      onTouchStart={handlePointerDown}
-    >
-      <Layer x={offsetX} y={offsetY} scaleX={zoom} scaleY={zoom}>
-        <Rect
-          name="page"
-          width={page.width}
-          height={page.height}
-          fill={page.background}
-          shadowColor="#000000"
-          shadowOpacity={0.15}
-          shadowBlur={12 / zoom}
-          shadowOffsetY={2 / zoom}
-        />
-        {/* Clip to the page, like the PDF. The selection handles stay outside the clip,
+    <ImageDropZone toPage={toPage}>
+      <Stage
+        ref={stageRef}
+        width={stageWidth}
+        height={stageHeight}
+        onMouseDown={handlePointerDown}
+        onTouchStart={handlePointerDown}
+      >
+        <Layer x={offsetX} y={offsetY} scaleX={zoom} scaleY={zoom}>
+          <Rect
+            name="page"
+            width={page.width}
+            height={page.height}
+            fill={page.background}
+            shadowColor="#000000"
+            shadowOpacity={0.15}
+            shadowBlur={12 / zoom}
+            shadowOffsetY={2 / zoom}
+          />
+          {/* Clip to the page, like the PDF. The selection handles stay outside the clip,
             so an element hanging off the edge can still be grabbed and moved back. */}
-        <Group clipX={0} clipY={0} clipWidth={page.width} clipHeight={page.height}>
-          {visible.map((element) => (
-            <ElementNode key={element.id} element={element} />
-          ))}
-        </Group>
-        <SelectionTransformer selected={selected} zoom={zoom} />
-      </Layer>
-      <GuidesLayer x={offsetX} y={offsetY} zoom={zoom} />
-    </Stage>
+          <Group clipX={0} clipY={0} clipWidth={page.width} clipHeight={page.height}>
+            {visible.map((element) => (
+              <ElementNode key={element.id} element={element} />
+            ))}
+          </Group>
+          <SelectionTransformer selected={selected} zoom={zoom} />
+        </Layer>
+        <GuidesLayer x={offsetX} y={offsetY} zoom={zoom} />
+      </Stage>
+    </ImageDropZone>
   );
 }

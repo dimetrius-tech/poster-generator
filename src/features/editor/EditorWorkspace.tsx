@@ -10,6 +10,7 @@ import { useEditorStore } from "@/lib/store/editorStore";
 
 import { Canvas, CANVAS_PADDING } from "./Canvas";
 import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
+import { CanvasNotice } from "./CanvasNotice";
 import { HistoryControls } from "./HistoryControls";
 import { SnapToggle } from "./SnapToggle";
 import { LayersPanel } from "./layers/LayersPanel";
@@ -65,6 +66,7 @@ export function EditorWorkspace() {
           className="relative min-w-0 flex-1 overflow-auto bg-muted"
           aria-label="Poster canvas"
         >
+          <CanvasNotice />
           <CanvasErrorBoundary>
             {viewport && <Canvas viewport={viewport} zoom={zoom} />}
           </CanvasErrorBoundary>

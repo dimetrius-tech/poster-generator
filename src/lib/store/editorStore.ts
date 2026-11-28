@@ -13,6 +13,7 @@ import {
   type PosterElement,
 } from "@/lib/document/schema";
 import { reorder, type ReorderDirection } from "@/lib/document/zOrder";
+import { initialImageSize } from "@/lib/images/imageFit";
 import { alignToPage, type PageAlignment } from "@/lib/layout/align";
 import { resizeDesign } from "@/lib/layout/resizePage";
 
@@ -44,6 +45,14 @@ export type EditorState = {
 
   /** Adds a new element with defaults, selects it, and returns its id. */
   addElement: (type: ElementType) => string;
+  /**
+   * Adds an image element for a stored asset, sized to the image's proportions (at most
+   * 60 % of the page) and centred on `at` (or the page). Selects it and returns its id.
+   */
+  addImageElement: (
+    asset: { assetId: string; width: number; height: number },
+    at?: { x: number; y: number },
+  ) => string;
   /** Merges `patch` into an element. Ignored (with a dev warning) if the result is invalid. */
   updateElement: (id: string, patch: ElementPatch, options?: UpdateOptions) => void;
   deleteElement: (id: string) => void;
@@ -84,6 +93,29 @@ export const useEditorStore = create<EditorState>()(
       addElement: (type) => {
         const { document } = get();
         const element = createElement(type, document.page, document.elements);
+        set({
+          document: { ...document, elements: [...document.elements, element] },
+          selectedId: element.id,
+        });
+        return element.id;
+      },
+
+      addImageElement: ({ assetId, width, height }, at) => {
+        const { document } = get();
+        const { page } = document;
+        const base = createElement("image", page, document.elements);
+        const size = initialImageSize(
+          { width, height },
+          { width: page.width * 0.6, height: page.height * 0.6 },
+        );
+        const center = at ?? { x: page.width / 2, y: page.height / 2 };
+        const element = {
+          ...base,
+          ...size,
+          x: Math.round((center.x - size.width / 2) * 100) / 100,
+          y: Math.round((center.y - size.height / 2) * 100) / 100,
+          assetId,
+        };
         set({
           document: { ...document, elements: [...document.elements, element] },
           selectedId: element.id,

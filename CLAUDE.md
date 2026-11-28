@@ -111,7 +111,7 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test`. Al
 - [x] **Phase 2 – Editing UX:** properties panel (fonts, colors, alignment, price formatting, QR URL),
       undo/redo, layers panel (show/hide, lock, z-order), keyboard shortcuts
       (undo/redo, delete, duplicate, arrow-key nudge).
-- [ ] **Phase 3 – Layout tools:** snapping and alignment guides (page center/edges, other elements),
+- [x] **Phase 3 – Layout tools:** snapping and alignment guides (page center/edges, other elements),
       page sizes A3/A4/A5/US Letter in portrait and landscape.
 - [ ] **Phase 4 – Templates & persistence:** image upload (PNG/JPEG, other formats converted; blobs in
       IndexedDB), 3–5 starter templates, autosaved drafts, a drafts list, JSON import/export of a poster.

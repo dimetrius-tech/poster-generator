@@ -1,61 +1,17 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import type { PosterElement } from "@/lib/document/schema";
-
-// The canvas has no DOM for its elements, so these tests read the editor store and
-// Konva geometry through window.__editor (only present in the e2e build).
-
-async function openEditor(page: Page) {
-  await page.goto("/editor");
-  await page.waitForFunction(() => window.__editor !== undefined);
-}
-
-async function addElement(page: Page, label: string): Promise<PosterElement> {
-  await page.getByRole("button", { name: `Add ${label}` }).click();
-  return page.evaluate(() => {
-    const { document, selectedId } = window.__editor!.store.getState();
-    return document.elements.find((el) => el.id === selectedId)!;
-  });
-}
-
-const getElement = (page: Page, id: string) =>
-  page.evaluate(
-    (id) => window.__editor!.store.getState().document.elements.find((el) => el.id === id)!,
-    id,
-  );
-
-const getSelectedId = (page: Page) =>
-  page.evaluate(() => window.__editor!.store.getState().selectedId);
-
-async function centerOf(page: Page, id: string) {
-  const rect = await page.evaluate((id) => window.__editor!.getElementRect(id), id);
-  expect(rect).not.toBeNull();
-  return { x: rect!.x + rect!.width / 2, y: rect!.y + rect!.height / 2 };
-}
-
-async function handle(page: Page, name: string) {
-  const pos = await page.evaluate((name) => window.__editor!.getHandlePosition(name), name);
-  expect(pos).not.toBeNull();
-  return pos!;
-}
-
-async function drag(page: Page, from: { x: number; y: number }, dx: number, dy: number) {
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(from.x + dx / 2, from.y + dy / 2, { steps: 5 });
-  await page.mouse.move(from.x + dx, from.y + dy, { steps: 5 });
-  await page.mouse.up();
-}
-
-/** The zoom label is rounded to whole percent, so allow a couple of points of slack. */
-function expectNear(actual: number, expected: number, tolerance = 2) {
-  expect(Math.abs(actual - expected)).toBeLessThan(tolerance);
-}
-
-const zoomOf = async (page: Page) => {
-  const text = await page.getByRole("group", { name: "Zoom" }).getByText(/%$/).textContent();
-  return Number(text!.replace("%", "")) / 100;
-};
+import {
+  addElement,
+  centerOf,
+  drag,
+  expectNear,
+  getElement,
+  getSelectedId,
+  handle,
+  openEditor,
+  update,
+  zoomOf,
+} from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await openEditor(page);
@@ -143,12 +99,6 @@ test("dragging the rotation handle rotates the element", async ({ page }) => {
   expect(rotated.rotation).toBeGreaterThan(80);
   expect(rotated.rotation).toBeLessThan(100);
 });
-
-const update = (page: Page, id: string, patch: Record<string, unknown>) =>
-  page.evaluate(([id, patch]) => window.__editor!.store.getState().updateElement(id, patch), [
-    id,
-    patch,
-  ] as const);
 
 test("text grows taller instead of hiding lines that don't fit", async ({ page }) => {
   const text = await addElement(page, "text");

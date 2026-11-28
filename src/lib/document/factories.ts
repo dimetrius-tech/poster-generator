@@ -76,6 +76,7 @@ export function createElement(
         amount: 19.99,
         currency: "EUR",
         locale: "en-IE",
+        strikethrough: false,
         ...textStyle,
         fontSize: 44,
         fontWeight: "bold",

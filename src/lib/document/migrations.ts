@@ -8,9 +8,21 @@ import { DOCUMENT_VERSION, posterDocumentSchema, type PosterDocument } from "./s
 type Migration = (doc: Record<string, unknown>) => Record<string, unknown>;
 
 const MIGRATIONS: Record<number, Migration> = {
-  // Example for the first schema change:
-  // 1: (doc) => ({ ...doc, version: 2, newField: "default" }),
+  // v2: prices can be struck through ("old price"). Existing prices aren't.
+  1: (doc) => ({
+    ...doc,
+    version: 2,
+    elements: Array.isArray(doc.elements)
+      ? doc.elements.map((el: unknown) =>
+          isRecord(el) && el.type === "price" ? { strikethrough: false, ...el } : el,
+        )
+      : doc.elements,
+  }),
 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 export class DocumentParseError extends Error {
   constructor(message: string, options?: ErrorOptions) {
@@ -24,11 +36,11 @@ export class DocumentParseError extends Error {
  * (localStorage, imported JSON files). Migrates old versions, then validates.
  */
 export function parseDocument(input: unknown): PosterDocument {
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+  if (!isRecord(input)) {
     throw new DocumentParseError("Poster data must be a JSON object.");
   }
 
-  let doc = input as Record<string, unknown>;
+  let doc = input;
   const startVersion = doc.version;
   if (typeof startVersion !== "number" || !Number.isInteger(startVersion) || startVersion < 1) {
     throw new DocumentParseError("Poster data has no valid version number.");

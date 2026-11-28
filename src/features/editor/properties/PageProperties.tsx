@@ -1,0 +1,69 @@
+"use client";
+
+import { useRef, useState } from "react";
+
+import { Input } from "@/components/ui/input";
+import { PAGE_SIZES } from "@/lib/document/pageSizes";
+import { useEditorStore } from "@/lib/store/editorStore";
+
+import { ColorField } from "./fields/ColorField";
+import { FieldRow } from "./fields/FieldRow";
+import { PanelSection } from "./PanelSection";
+
+/** Shown when nothing is selected: poster name and page settings. */
+export function PageProperties() {
+  const document = useEditorStore((s) => s.document);
+  const renameDocument = useEditorStore((s) => s.renameDocument);
+  const setPageBackground = useEditorStore((s) => s.setPageBackground);
+  // A draft exists only while the name field is focused, so undo/redo of a rename
+  // shows up immediately (same pattern as NumberField).
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const cancelled = useRef(false);
+
+  const { page } = document;
+  return (
+    <>
+      <PanelSection title="Poster">
+        <FieldRow id="prop-document-name" label="Name">
+          <Input
+            id="prop-document-name"
+            className="h-7 text-sm"
+            value={nameDraft ?? document.name}
+            onFocus={() => setNameDraft(document.name)}
+            onChange={(e) => setNameDraft(e.target.value)}
+            onBlur={() => {
+              if (nameDraft !== null && !cancelled.current) renameDocument(nameDraft);
+              cancelled.current = false;
+              setNameDraft(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+              if (e.key === "Escape") {
+                cancelled.current = true;
+                e.currentTarget.blur();
+              }
+            }}
+          />
+        </FieldRow>
+      </PanelSection>
+      <PanelSection title="Page">
+        <p className="text-sm">
+          {PAGE_SIZES[page.size].label} {page.orientation}
+          <span className="text-muted-foreground">
+            {" "}
+            · {Math.round(page.width)} × {Math.round(page.height)} pt
+          </span>
+        </p>
+        <ColorField
+          id="prop-page-background"
+          label="Background"
+          value={page.background}
+          onChange={setPageBackground}
+        />
+      </PanelSection>
+      <p className="px-3 py-3 text-xs text-muted-foreground">
+        Select an element on the canvas or in the layers list to edit it.
+      </p>
+    </>
+  );
+}

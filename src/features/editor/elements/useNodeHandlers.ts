@@ -8,6 +8,8 @@ import { transformElement } from "@/lib/document/transform";
 import { useEditorStore } from "@/lib/store/editorStore";
 import { beginGesture, endGesture } from "@/lib/store/history";
 
+import { focusPrimaryField } from "../properties/primaryField";
+
 /**
  * Props shared by every element's root Konva Group: position, selection, drag, and
  * resize/rotate. Size is never kept as Konva scale. During a transform, the scale is
@@ -45,12 +47,15 @@ export function useNodeHandlers(element: PosterElement) {
     draggable: !element.locked,
     onMouseDown: () => selectElement(element.id),
     onTouchStart: () => selectElement(element.id),
-    onDragStart: beginGesture,
+    // Double-click jumps to the element's main field (text, amount, QR link) in the panel.
+    onDblClick: focusPrimaryField,
+    onDblTap: focusPrimaryField,
+    onDragStart: () => beginGesture("canvas"),
     onDragEnd: (e: KonvaEventObject<DragEvent>) => {
       commitNode(e.target);
       endGesture();
     },
-    onTransformStart: beginGesture,
+    onTransformStart: () => beginGesture("canvas"),
     onTransform: (e: KonvaEventObject<Event>) => commitNode(e.target),
     onTransformEnd: (e: KonvaEventObject<Event>) => {
       commitNode(e.target);

@@ -12,7 +12,7 @@ import {
 } from "@/lib/document/schema";
 import { reorder, type ReorderDirection } from "@/lib/document/zOrder";
 
-import { groupGestures } from "./history";
+import { endGesture, groupGestures } from "./history";
 
 /**
  * Fields that can be patched on an element. `id` and `type` never change.
@@ -83,6 +83,8 @@ export const useEditorStore = create<EditorState>()(
           }
           return;
         }
+        // Nothing actually changed: don't create a new document (and an empty undo step).
+        if (shallowEqual(result.data, current)) return;
 
         const apply = () =>
           set({
@@ -121,21 +123,28 @@ export const useEditorStore = create<EditorState>()(
         return copy.id;
       },
 
-      reorderElement: (id, direction) =>
-        set(({ document }) => ({
-          document: { ...document, elements: reorder(document.elements, id, direction) },
-        })),
+      reorderElement: (id, direction) => {
+        const { document } = get();
+        const elements = reorder(document.elements, id, direction);
+        // reorder() keeps unchanged elements as the same objects, so this detects a no-op
+        // (e.g. "bring forward" on the top element).
+        if (elements.every((el, i) => el === document.elements[i])) return;
+        set({ document: { ...document, elements } });
+      },
 
       setPageBackground: (color) => {
         const { document } = get();
         const page = pageSchema.safeParse({ ...document.page, background: color });
-        if (page.success) set({ document: { ...document, page: page.data } });
+        if (!page.success || page.data.background === document.page.background) return;
+        set({ document: { ...document, page: page.data } });
       },
 
-      renameDocument: (name) =>
-        set(({ document }) => ({
-          document: { ...document, name: name.trim() || "Untitled poster" },
-        })),
+      renameDocument: (name) => {
+        const { document } = get();
+        const next = name.trim() || "Untitled poster";
+        if (next === document.name) return;
+        set({ document: { ...document, name: next } });
+      },
 
       selectElement: (id) => set({ selectedId: id }),
     }),
@@ -149,13 +158,18 @@ export const useEditorStore = create<EditorState>()(
   ),
 );
 
-/** Undo/redo, plus clearing a selection that points at an element that no longer exists. */
+/**
+ * Undo/redo, plus clearing a selection that points at an element that no longer exists.
+ * Any open gesture is closed first, so the next change starts a fresh undo step.
+ */
 export function undo() {
+  endGesture();
   useEditorStore.temporal.getState().undo();
   dropStaleSelection();
 }
 
 export function redo() {
+  endGesture();
   useEditorStore.temporal.getState().redo();
   dropStaleSelection();
 }
@@ -163,6 +177,12 @@ export function redo() {
 function dropStaleSelection() {
   const { document, selectedId, selectElement } = useEditorStore.getState();
   if (selectedId && !document.elements.some((el) => el.id === selectedId)) selectElement(null);
+}
+
+/** Elements are flat objects of primitives, so a shallow comparison is exact. */
+function shallowEqual(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
 }
 
 /**

@@ -86,8 +86,11 @@ export const labelElementSchema = z.object({
 export const qrElementSchema = z.object({
   ...baseElementShape,
   type: z.literal("qr"),
-  /** URL or text encoded in the QR code. */
-  value: z.string().min(1),
+  /**
+   * URL or text encoded in the QR code. Empty is allowed while the user is typing;
+   * the renderers show a hint instead of a code.
+   */
+  value: z.string(),
   foreground: hexColor,
   background: hexColor,
 });

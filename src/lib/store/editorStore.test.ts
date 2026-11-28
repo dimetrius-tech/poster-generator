@@ -120,7 +120,7 @@ describe("undo history", () => {
     const startX = elements()[0]!.x;
     const steps = history().pastStates.length;
 
-    beginGesture();
+    beginGesture("canvas");
     for (let i = 1; i <= 20; i++) store.getState().updateElement(id, { x: startX + i });
     endGesture();
 
@@ -146,6 +146,33 @@ describe("undo history", () => {
     undo();
     expect(elements()).toHaveLength(0);
     expect(store.getState().selectedId).toBeNull();
+  });
+});
+
+describe("no-op changes create no undo steps", () => {
+  it("skips updates that change nothing", () => {
+    const id = store.getState().addElement("shape");
+    const steps = history().pastStates.length;
+    const { x } = elements()[0]!;
+    store.getState().updateElement(id, { x });
+    store.getState().reorderElement(id, "front"); // already on top
+    store.getState().renameDocument("Untitled poster"); // current name
+    store.getState().setPageBackground("#ffffff"); // current colour
+    expect(history().pastStates.length).toBe(steps);
+  });
+});
+
+describe("gestures never swallow unrelated actions", () => {
+  it("undo closes an open gesture, so the next change is its own step", () => {
+    const id = store.getState().addElement("shape");
+    beginGesture("field"); // e.g. the colour picker keeps focus after picking
+    store.getState().updateElement(id, { fill: "#ff0000" });
+    undo();
+    // Still "focused", but undo ended the gesture: this change must be recorded.
+    store.getState().duplicateElement(id);
+    expect(elements()).toHaveLength(2);
+    undo();
+    expect(elements()).toHaveLength(1); // only the duplicate is undone
   });
 });
 

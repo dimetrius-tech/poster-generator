@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 import { redo, undo, useEditorStore } from "@/lib/store/editorStore";
-import { beginGesture, endGesture, isGestureActive } from "@/lib/store/history";
+import { activeGesture, beginGesture, endGesture } from "@/lib/store/history";
 
 import { isTypingTarget, resolveShortcut } from "./shortcuts";
 
@@ -16,6 +16,18 @@ export function useEditorShortcuts() {
       if (isTypingTarget(e.target)) return;
       const command = resolveShortcut(e);
       if (!command) return;
+
+      // A field can keep focus (and its open undo gesture) after editing, e.g. the colour
+      // picker. Close that gesture first, so this command becomes its own undo step
+      // instead of being merged into the field's. A held arrow key keeps its own gesture.
+      if (command.type === "nudge") {
+        if (activeGesture() !== "nudge") {
+          endGesture();
+          beginGesture("nudge");
+        }
+      } else {
+        endGesture();
+      }
 
       const store = useEditorStore.getState();
       const selected = store.document.elements.find((el) => el.id === store.selectedId);
@@ -43,7 +55,6 @@ export function useEditorShortcuts() {
         case "nudge":
           if (!selected || selected.locked) return;
           // Holding an arrow key repeats it; the whole hold is one undo step.
-          if (!isGestureActive()) beginGesture();
           store.updateElement(selected.id, {
             x: selected.x + command.dx,
             y: selected.y + command.dy,
@@ -55,7 +66,7 @@ export function useEditorShortcuts() {
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
-      if (ARROW_KEYS.has(e.key) && isGestureActive()) endGesture();
+      if (ARROW_KEYS.has(e.key) && activeGesture() === "nudge") endGesture();
     };
 
     window.addEventListener("keydown", onKeyDown);

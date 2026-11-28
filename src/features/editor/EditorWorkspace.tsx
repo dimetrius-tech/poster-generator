@@ -9,6 +9,7 @@ import { fitZoom, zoomIn, zoomOut } from "@/lib/document/zoom";
 import { useEditorStore } from "@/lib/store/editorStore";
 
 import { Canvas, CANVAS_PADDING } from "./Canvas";
+import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
 import { ToolRail } from "./ToolRail";
 import { useElementSize } from "./useElementSize";
 import { ZoomControls } from "./ZoomControls";
@@ -53,7 +54,9 @@ export function EditorWorkspace() {
           className="relative min-w-0 flex-1 overflow-auto bg-muted"
           aria-label="Poster canvas"
         >
-          {viewport && <Canvas viewport={viewport} zoom={zoom} />}
+          <CanvasErrorBoundary>
+            {viewport && <Canvas viewport={viewport} zoom={zoom} />}
+          </CanvasErrorBoundary>
         </main>
         {/* The properties panel goes here in Phase 2. */}
       </div>

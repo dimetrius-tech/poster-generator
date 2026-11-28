@@ -11,6 +11,7 @@ import { useEditorStore } from "@/lib/store/editorStore";
 import { Canvas, CANVAS_PADDING } from "./Canvas";
 import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
 import { HistoryControls } from "./HistoryControls";
+import { SnapToggle } from "./SnapToggle";
 import { LayersPanel } from "./layers/LayersPanel";
 import { PropertiesPanel } from "./properties/PropertiesPanel";
 import { ToolRail } from "./ToolRail";
@@ -44,7 +45,8 @@ export function EditorWorkspace() {
         <div className="ml-4">
           <HistoryControls />
         </div>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-2">
+          <SnapToggle />
           <ZoomControls
             zoom={zoom}
             isFit={manualZoom === null}

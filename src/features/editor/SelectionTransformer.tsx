@@ -8,6 +8,7 @@ import { MIN_ELEMENT_SIZE } from "@/lib/document/transform";
 import type { PosterElement } from "@/lib/document/schema";
 
 import { RESIZE_RULES } from "./resizeRules";
+import { snapAnchor } from "./snapSession";
 
 const ROTATION_SNAPS = Array.from({ length: 24 }, (_, i) => i * 15);
 const SELECTION_COLOR = "#2563eb";
@@ -56,6 +57,10 @@ export function SelectionTransformer({
       anchorCornerRadius={2}
       ignoreStroke
       flipEnabled={false}
+      // Resize handles snap to the page and other elements (Alt/Option skips it).
+      anchorDragBoundFunc={(_old, position, evt: { altKey?: boolean } | undefined) =>
+        ref.current ? snapAnchor(ref.current, selected, position, Boolean(evt?.altKey)) : position
+      }
       boundBoxFunc={(oldBox, newBox) =>
         // Box sizes here are in screen pixels; compare against the minimum in points.
         Math.abs(newBox.width) < MIN_ELEMENT_SIZE * zoom ||

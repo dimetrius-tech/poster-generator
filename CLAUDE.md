@@ -108,7 +108,7 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test`. Al
 - [x] **Phase 1 – Document model & canvas:** schema + store, a page at a preset size, and adding, selecting,
       moving, resizing and rotating every element type (text, image, price, label, QR, shape).
       The image element is a placeholder until upload lands in Phase 4.
-- [ ] **Phase 2 – Editing UX:** properties panel (fonts, colors, alignment, price formatting, QR URL),
+- [x] **Phase 2 – Editing UX:** properties panel (fonts, colors, alignment, price formatting, QR URL),
       undo/redo, layers panel (show/hide, lock, z-order), keyboard shortcuts
       (undo/redo, delete, duplicate, arrow-key nudge).
 - [ ] **Phase 3 – Layout tools:** snapping and alignment guides (page center/edges, other elements),

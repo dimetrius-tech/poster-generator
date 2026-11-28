@@ -16,6 +16,10 @@ export type FontSource = {
 export const FONTS: readonly FontSource[] = [
   { family: "Inter", weight: "normal", src: "/fonts/Inter-Regular.ttf" },
   { family: "Inter", weight: "bold", src: "/fonts/Inter-Bold.ttf" },
+  { family: "Oswald", weight: "normal", src: "/fonts/Oswald-Regular.ttf" },
+  { family: "Oswald", weight: "bold", src: "/fonts/Oswald-Bold.ttf" },
+  { family: "Playfair Display", weight: "normal", src: "/fonts/PlayfairDisplay-Regular.ttf" },
+  { family: "Playfair Display", weight: "bold", src: "/fonts/PlayfairDisplay-Bold.ttf" },
 ];
 
 export const DEFAULT_FONT_FAMILY = "Inter";

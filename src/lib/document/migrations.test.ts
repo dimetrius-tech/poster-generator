@@ -36,4 +36,21 @@ describe("parseDocument", () => {
     const bad = { ...createElement("shape", doc.page), type: "video" };
     expect(() => parseDocument({ ...doc, elements: [bad] })).toThrow(DocumentParseError);
   });
+
+  it("rejects duplicate element ids", () => {
+    const doc = createDocument();
+    const el = createElement("text", doc.page);
+    expect(() => parseDocument({ ...doc, elements: [el, { ...el }] })).toThrow(DocumentParseError);
+  });
+
+  it("rejects a page whose size doesn't match its name and orientation", () => {
+    const doc = createDocument();
+    expect(() => parseDocument({ ...doc, page: { ...doc.page, width: 100 } })).toThrow(
+      DocumentParseError,
+    );
+    const landscape = { ...doc.page, orientation: "landscape" as const };
+    expect(() => parseDocument({ ...doc, page: landscape })).toThrow(DocumentParseError);
+    const swapped = { ...landscape, width: doc.page.height, height: doc.page.width };
+    expect(parseDocument({ ...doc, page: swapped }).page).toEqual(swapped);
+  });
 });

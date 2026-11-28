@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+// pageSizes.ts imports only types from this file, so this is not a runtime cycle.
+import { getPageDimensions } from "./pageSizes";
+
 /**
  * The poster document: the single source of truth that both renderers draw.
  * All lengths are PDF points (1 pt = 1/72 inch). Rotation is in degrees, clockwise,
@@ -109,13 +112,41 @@ export const posterElementSchema = z.discriminatedUnion("type", [
   shapeElementSchema,
 ]);
 
-export const posterDocumentSchema = z.object({
-  version: z.literal(DOCUMENT_VERSION),
-  id: z.string().min(1),
-  name: z.string(),
-  page: pageSchema,
-  elements: z.array(posterElementSchema),
-});
+export const posterDocumentSchema = z
+  .object({
+    version: z.literal(DOCUMENT_VERSION),
+    id: z.string().min(1),
+    name: z.string(),
+    page: pageSchema,
+    elements: z.array(posterElementSchema),
+  })
+  .superRefine((doc, ctx) => {
+    // width/height are stored for convenience, but must agree with size + orientation.
+    const expected = getPageDimensions(doc.page.size, doc.page.orientation);
+    if (
+      Math.abs(doc.page.width - expected.width) > 0.01 ||
+      Math.abs(doc.page.height - expected.height) > 0.01
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["page"],
+        message: `Page size doesn't match ${doc.page.size} ${doc.page.orientation}`,
+      });
+    }
+
+    // Selection and the canvas find elements by id, so ids must be unique.
+    const seen = new Set<string>();
+    doc.elements.forEach((el, index) => {
+      if (seen.has(el.id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["elements", index, "id"],
+          message: `Duplicate element id "${el.id}"`,
+        });
+      }
+      seen.add(el.id);
+    });
+  });
 
 export type PageSizeId = z.infer<typeof pageSizeIdSchema>;
 export type Orientation = z.infer<typeof orientationSchema>;

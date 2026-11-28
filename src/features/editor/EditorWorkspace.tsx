@@ -11,6 +11,7 @@ import { useEditorStore } from "@/lib/store/editorStore";
 import { Canvas, CANVAS_PADDING } from "./Canvas";
 import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
 import { HistoryControls } from "./HistoryControls";
+import { LayersPanel } from "./layers/LayersPanel";
 import { ToolRail } from "./ToolRail";
 import { useEditorShortcuts } from "./useEditorShortcuts";
 import { useElementSize } from "./useElementSize";
@@ -55,6 +56,7 @@ export function EditorWorkspace() {
 
       <div className="flex min-h-0 flex-1">
         <ToolRail />
+        <LayersPanel />
         <main
           ref={viewportRef}
           className="relative min-w-0 flex-1 overflow-auto bg-muted"

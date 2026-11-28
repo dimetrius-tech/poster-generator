@@ -17,9 +17,9 @@ test.beforeEach(async ({ page }) => {
   await openEditor(page);
 });
 
-test("the landing page links to the editor", async ({ page }) => {
+test("the start screen opens a blank poster", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Open editor" }).click();
+  await page.getByRole("link", { name: "Blank poster" }).click();
   await expect(page).toHaveURL(/\/editor$/);
   await expect(page.getByRole("button", { name: "Add text" })).toBeVisible();
 });

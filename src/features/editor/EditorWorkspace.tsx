@@ -12,6 +12,8 @@ import { Canvas, CANVAS_PADDING } from "./Canvas";
 import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
 import { CanvasNotice } from "./CanvasNotice";
 import { HistoryControls } from "./HistoryControls";
+import { SaveStatus } from "./SaveStatus";
+import { useAutosave } from "./useAutosave";
 import { SnapToggle } from "./SnapToggle";
 import { LayersPanel } from "./layers/LayersPanel";
 import { PropertiesPanel } from "./properties/PropertiesPanel";
@@ -31,6 +33,7 @@ export function EditorWorkspace() {
   const [manualZoom, setManualZoom] = useState<number | null>(null);
   const zoom = manualZoom ?? (viewport ? fitZoom(viewport, page, CANVAS_PADDING) : 1);
   useEditorShortcuts();
+  useAutosave();
 
   return (
     <div className="flex h-dvh flex-col">
@@ -38,7 +41,7 @@ export function EditorWorkspace() {
         <Link
           href="/"
           className={buttonVariants({ variant: "ghost", size: "icon" })}
-          aria-label="Back to home"
+          aria-label="All posters"
         >
           <ArrowLeftIcon aria-hidden="true" />
         </Link>
@@ -46,6 +49,7 @@ export function EditorWorkspace() {
         <div className="ml-4">
           <HistoryControls />
         </div>
+        <SaveStatus />
         <div className="ml-auto flex items-center gap-2">
           <SnapToggle />
           <ZoomControls

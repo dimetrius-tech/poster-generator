@@ -9,6 +9,7 @@ import { useEditorStore } from "@/lib/store/editorStore";
 import { beginGesture, endGesture } from "@/lib/store/history";
 
 import { focusPrimaryField } from "../properties/primaryField";
+import { endSnapSession, snapDrag, startSnapSession } from "../snapSession";
 
 /**
  * Props shared by every element's root Konva Group: position, selection, drag, and
@@ -50,15 +51,25 @@ export function useNodeHandlers(element: PosterElement) {
     // Double-click jumps to the element's main field (text, amount, QR link) in the panel.
     onDblClick: focusPrimaryField,
     onDblTap: focusPrimaryField,
-    onDragStart: () => beginGesture("canvas"),
+    onDragStart: () => {
+      beginGesture("canvas");
+      startSnapSession(element.id);
+    },
+    // Snap to the page and other elements while dragging (Alt/Option skips it).
+    onDragMove: (e: KonvaEventObject<DragEvent>) => snapDrag(e.target, element, e.evt.altKey),
     onDragEnd: (e: KonvaEventObject<DragEvent>) => {
       commitNode(e.target);
+      endSnapSession();
       endGesture();
     },
-    onTransformStart: () => beginGesture("canvas"),
+    onTransformStart: () => {
+      beginGesture("canvas");
+      startSnapSession(element.id);
+    },
     onTransform: (e: KonvaEventObject<Event>) => commitNode(e.target),
     onTransformEnd: (e: KonvaEventObject<Event>) => {
       commitNode(e.target);
+      endSnapSession();
       endGesture();
     },
   };

@@ -1,6 +1,7 @@
 import type Konva from "konva";
 
 import { useEditorStore } from "@/lib/store/editorStore";
+import { useUiStore } from "@/lib/store/uiStore";
 
 /**
  * Konva draws to a <canvas>, so end-to-end tests can't find elements in the DOM.
@@ -10,6 +11,8 @@ import { useEditorStore } from "@/lib/store/editorStore";
  */
 export type EditorTestHooks = {
   store: typeof useEditorStore;
+  /** UI state: snapping toggle and the guides currently drawn. */
+  ui: typeof useUiStore;
   /** Bounding box of an element in page (CSS pixel) coordinates. */
   getElementRect: (id: string) => { x: number; y: number; width: number; height: number } | null;
   /** The page's bounding box in page coordinates. */
@@ -34,6 +37,7 @@ export function exposeTestHooks(stage: Konva.Stage | null): (() => void) | undef
 
   window.__editor = {
     store: useEditorStore,
+    ui: useUiStore,
     getElementRect: (id) => {
       const node = stage.findOne(`#${id}`);
       if (!node) return null;

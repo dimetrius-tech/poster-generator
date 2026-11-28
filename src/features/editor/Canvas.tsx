@@ -7,6 +7,7 @@ import { Group, Layer, Rect, Stage } from "react-konva";
 
 import { sortByZIndex, useEditorStore } from "@/lib/store/editorStore";
 
+import { GuidesLayer } from "./GuidesLayer";
 import { exposeTestHooks } from "./testHooks";
 import { ElementNode } from "./elements/ElementNode";
 import { SelectionTransformer } from "./SelectionTransformer";
@@ -77,6 +78,7 @@ export function Canvas({ viewport, zoom }: CanvasProps) {
         </Group>
         <SelectionTransformer selected={selected} zoom={zoom} />
       </Layer>
+      <GuidesLayer x={offsetX} y={offsetY} zoom={zoom} />
     </Stage>
   );
 }

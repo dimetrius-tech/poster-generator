@@ -1,15 +1,13 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { addElement, centerOf, getElement, openEditor, update } from "./helpers";
-
-const panel = (page: Page) => page.getByRole("complementary", { name: /^(Element|Page)$/ });
 
 test.beforeEach(async ({ page }) => {
   await openEditor(page);
 });
 
 test("with nothing selected, the panel edits the page and poster name", async ({ page }) => {
-  await expect(panel(page)).toContainText("A4 portrait");
+  await expect(page.getByLabel("Size", { exact: true })).toContainText("A4 · 210 × 297 mm");
 
   const background = page.getByLabel("Background", { exact: true });
   await background.fill("#fef3c7");

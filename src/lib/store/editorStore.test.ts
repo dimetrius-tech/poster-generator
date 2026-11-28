@@ -97,6 +97,63 @@ describe("editorStore actions", () => {
   });
 });
 
+describe("page size and alignment", () => {
+  it("changes the page size, scales the design, and undoes in one step", () => {
+    store.getState().addElement("shape");
+    const before = elements()[0]!;
+    store.getState().setPageSize("A3", "portrait");
+    expect(store.getState().document.page.size).toBe("A3");
+    expect(elements()[0]!.width).toBeGreaterThan(before.width);
+    undo();
+    expect(store.getState().document.page.size).toBe("A4");
+    expect(elements()[0]).toEqual(before);
+  });
+
+  it("switching orientation or size and back restores the design exactly", () => {
+    store.getState().addElement("shape");
+    store.getState().addElement("text");
+    const original = store.getState().document;
+
+    for (let i = 0; i < 3; i++) {
+      store.getState().setPageSize("A4", "landscape");
+      // The canvas re-measures text after a resize (untracked); that must not break the chain.
+      const text = elements().find((el) => el.type === "text")!;
+      store.getState().updateElement(text.id, { height: text.height + 1 }, { track: false });
+      store.getState().setPageSize("A4", "portrait");
+    }
+    store.getState().setPageSize("Letter", "portrait");
+    store.getState().setPageSize("A3", "landscape");
+    store.getState().setPageSize("A4", "portrait");
+
+    expect(store.getState().document.elements).toEqual(original.elements);
+  });
+
+  it("a real edit in between keeps the edit and starts a new chain", () => {
+    const id = store.getState().addElement("shape");
+    store.getState().setPageSize("A4", "landscape");
+    store.getState().updateElement(id, { x: 10 }); // the user edits the landscape version
+    store.getState().setPageSize("A4", "portrait");
+    // Scaled from the edited landscape version: x = 10 × factor (plus centring), not the old x.
+    const factor = 595.28 / 841.89;
+    expect(elements()[0]!.x).toBeCloseTo(10 * factor, 1);
+  });
+
+  it("ignores choosing the current size", () => {
+    const steps = history().pastStates.length;
+    store.getState().setPageSize("A4", "portrait");
+    expect(history().pastStates.length).toBe(steps);
+  });
+
+  it("aligns an element to the page", () => {
+    const id = store.getState().addElement("shape");
+    store.getState().alignElement(id, "left");
+    store.getState().alignElement(id, "bottom");
+    const el = elements()[0]!;
+    expect(el.x).toBe(0);
+    expect(el.y + el.height).toBeCloseTo(store.getState().document.page.height, 2);
+  });
+});
+
 describe("undo history", () => {
   it("undoes and redoes document changes", () => {
     const id = store.getState().addElement("shape");

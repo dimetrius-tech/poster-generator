@@ -7,10 +7,14 @@ import {
   pageSchema,
   posterElementSchema,
   type ElementType,
+  type Orientation,
+  type PageSizeId,
   type PosterDocument,
   type PosterElement,
 } from "@/lib/document/schema";
 import { reorder, type ReorderDirection } from "@/lib/document/zOrder";
+import { alignToPage, type PageAlignment } from "@/lib/layout/align";
+import { resizeDesign } from "@/lib/layout/resizePage";
 
 import { endGesture, groupGestures } from "./history";
 
@@ -47,11 +51,29 @@ export type EditorState = {
   duplicateElement: (id: string) => string | null;
   reorderElement: (id: string, direction: ReorderDirection) => void;
   setPageBackground: (color: string) => void;
+  /** Changes the page size/orientation and scales the design to fit (one undo step). */
+  setPageSize: (size: PageSizeId, orientation: Orientation) => void;
+  /** Moves an element so its visible box touches a page edge or centre line. */
+  alignElement: (id: string, alignment: PageAlignment) => void;
   renameDocument: (name: string) => void;
   selectElement: (id: string | null) => void;
 };
 
 type TrackedState = Pick<EditorState, "document">;
+
+/**
+ * Counts recorded history steps (plus undo/redo). It changes on every real edit, but
+ * not on untracked writes such as sizes measured from text.
+ */
+let historyVersion = 0;
+
+/**
+ * The design before a chain of page-size changes. Each change is computed from this
+ * original instead of the previous result, so switching to landscape and back (or
+ * A4 → Letter → A4) restores the design exactly instead of shrinking it each time.
+ * Any real edit or undo/redo in between ends the chain.
+ */
+let resizeChain: { original: PosterDocument; version: number } | null = null;
 
 export const useEditorStore = create<EditorState>()(
   temporal(
@@ -139,6 +161,25 @@ export const useEditorStore = create<EditorState>()(
         set({ document: { ...document, page: page.data } });
       },
 
+      setPageSize: (size, orientation) => {
+        const { document } = get();
+        if (document.page.size === size && document.page.orientation === orientation) return;
+
+        const original =
+          resizeChain && resizeChain.version === historyVersion ? resizeChain.original : document;
+        const backToOriginal =
+          original.page.size === size && original.page.orientation === orientation;
+        set({ document: backToOriginal ? original : resizeDesign(original, size, orientation) });
+        // Read the version after `set`: recording this change bumps it.
+        resizeChain = { original, version: historyVersion };
+      },
+
+      alignElement: (id, alignment) => {
+        const { document, updateElement } = get();
+        const element = document.elements.find((el) => el.id === id);
+        if (element) updateElement(id, alignToPage(element, document.page, alignment));
+      },
+
       renameDocument: (name) => {
         const { document } = get();
         const next = name.trim() || "Untitled poster";
@@ -154,6 +195,9 @@ export const useEditorStore = create<EditorState>()(
       equality: (past, current) => past.document === current.document,
       limit: 100,
       handleSet: (record) => groupGestures(record),
+      onSave: () => {
+        historyVersion++;
+      },
     },
   ),
 );
@@ -164,12 +208,14 @@ export const useEditorStore = create<EditorState>()(
  */
 export function undo() {
   endGesture();
+  historyVersion++;
   useEditorStore.temporal.getState().undo();
   dropStaleSelection();
 }
 
 export function redo() {
   endGesture();
+  historyVersion++;
   useEditorStore.temporal.getState().redo();
   dropStaleSelection();
 }

@@ -19,8 +19,8 @@ export function DraftsSection() {
         <div className="h-40 animate-pulse rounded-lg bg-muted" aria-hidden="true" />
       ) : drafts.length === 0 ? (
         <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-          No posters yet. Start with a blank page above; your work is saved automatically in this
-          browser.
+          No posters yet. Start with a blank page or a template above; your work is saved
+          automatically in this browser.
         </p>
       ) : (
         <ul

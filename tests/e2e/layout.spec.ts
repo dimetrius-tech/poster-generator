@@ -59,3 +59,16 @@ test("align-to-page buttons place the element exactly", async ({ page }) => {
   expect(el.x + el.width / 2).toBeCloseTo(width / 2, 1);
   expect(el.y + el.height / 2).toBeCloseTo(height / 2, 1);
 });
+
+test("switching to landscape and back restores the design (no shrinking)", async ({ page }) => {
+  const shape = await addElement(page, "shape");
+  await page.keyboard.press("Escape");
+  const orientation = page.getByRole("group", { name: "Orientation" });
+  for (let i = 0; i < 3; i++) {
+    await orientation.getByLabel("Landscape").click();
+    await orientation.getByLabel("Portrait").click();
+  }
+  const after = await getElement(page, shape.id);
+  expect(after.width).toBe(shape.width);
+  expect(after.x).toBe(shape.x);
+});

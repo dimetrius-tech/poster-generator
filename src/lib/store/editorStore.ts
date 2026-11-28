@@ -61,6 +61,20 @@ export type EditorState = {
 
 type TrackedState = Pick<EditorState, "document">;
 
+/**
+ * Counts recorded history steps (plus undo/redo). It changes on every real edit, but
+ * not on untracked writes such as sizes measured from text.
+ */
+let historyVersion = 0;
+
+/**
+ * The design before a chain of page-size changes. Each change is computed from this
+ * original instead of the previous result, so switching to landscape and back (or
+ * A4 → Letter → A4) restores the design exactly instead of shrinking it each time.
+ * Any real edit or undo/redo in between ends the chain.
+ */
+let resizeChain: { original: PosterDocument; version: number } | null = null;
+
 export const useEditorStore = create<EditorState>()(
   temporal(
     (set, get) => ({
@@ -150,7 +164,14 @@ export const useEditorStore = create<EditorState>()(
       setPageSize: (size, orientation) => {
         const { document } = get();
         if (document.page.size === size && document.page.orientation === orientation) return;
-        set({ document: resizeDesign(document, size, orientation) });
+
+        const original =
+          resizeChain && resizeChain.version === historyVersion ? resizeChain.original : document;
+        const backToOriginal =
+          original.page.size === size && original.page.orientation === orientation;
+        set({ document: backToOriginal ? original : resizeDesign(original, size, orientation) });
+        // Read the version after `set`: recording this change bumps it.
+        resizeChain = { original, version: historyVersion };
       },
 
       alignElement: (id, alignment) => {
@@ -174,6 +195,9 @@ export const useEditorStore = create<EditorState>()(
       equality: (past, current) => past.document === current.document,
       limit: 100,
       handleSet: (record) => groupGestures(record),
+      onSave: () => {
+        historyVersion++;
+      },
     },
   ),
 );
@@ -184,12 +208,14 @@ export const useEditorStore = create<EditorState>()(
  */
 export function undo() {
   endGesture();
+  historyVersion++;
   useEditorStore.temporal.getState().undo();
   dropStaleSelection();
 }
 
 export function redo() {
   endGesture();
+  historyVersion++;
   useEditorStore.temporal.getState().redo();
   dropStaleSelection();
 }

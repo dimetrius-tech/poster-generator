@@ -109,6 +109,35 @@ describe("page size and alignment", () => {
     expect(elements()[0]).toEqual(before);
   });
 
+  it("switching orientation or size and back restores the design exactly", () => {
+    store.getState().addElement("shape");
+    store.getState().addElement("text");
+    const original = store.getState().document;
+
+    for (let i = 0; i < 3; i++) {
+      store.getState().setPageSize("A4", "landscape");
+      // The canvas re-measures text after a resize (untracked); that must not break the chain.
+      const text = elements().find((el) => el.type === "text")!;
+      store.getState().updateElement(text.id, { height: text.height + 1 }, { track: false });
+      store.getState().setPageSize("A4", "portrait");
+    }
+    store.getState().setPageSize("Letter", "portrait");
+    store.getState().setPageSize("A3", "landscape");
+    store.getState().setPageSize("A4", "portrait");
+
+    expect(store.getState().document.elements).toEqual(original.elements);
+  });
+
+  it("a real edit in between keeps the edit and starts a new chain", () => {
+    const id = store.getState().addElement("shape");
+    store.getState().setPageSize("A4", "landscape");
+    store.getState().updateElement(id, { x: 10 }); // the user edits the landscape version
+    store.getState().setPageSize("A4", "portrait");
+    // Scaled from the edited landscape version: x = 10 × factor (plus centring), not the old x.
+    const factor = 595.28 / 841.89;
+    expect(elements()[0]!.x).toBeCloseTo(10 * factor, 1);
+  });
+
   it("ignores choosing the current size", () => {
     const steps = history().pastStates.length;
     store.getState().setPageSize("A4", "portrait");

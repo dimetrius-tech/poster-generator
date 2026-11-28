@@ -1,0 +1,65 @@
+"use client";
+
+import { ArrowLeftIcon } from "lucide-react";
+import Link from "next/link";
+import { useRef, useState } from "react";
+
+import { buttonVariants } from "@/components/ui/button";
+import { fitZoom, zoomIn, zoomOut } from "@/lib/document/zoom";
+import { useEditorStore } from "@/lib/store/editorStore";
+
+import { Canvas, CANVAS_PADDING } from "./Canvas";
+import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
+import { ToolRail } from "./ToolRail";
+import { useElementSize } from "./useElementSize";
+import { ZoomControls } from "./ZoomControls";
+
+/** Header, tool rail and canvas. Rendered once the fonts are ready. */
+export function EditorWorkspace() {
+  const name = useEditorStore((s) => s.document.name);
+  const page = useEditorStore((s) => s.document.page);
+
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const viewport = useElementSize(viewportRef);
+  // `null` means "fit to screen", which follows window resizes.
+  const [manualZoom, setManualZoom] = useState<number | null>(null);
+  const zoom = manualZoom ?? (viewport ? fitZoom(viewport, page, CANVAS_PADDING) : 1);
+
+  return (
+    <div className="flex h-dvh flex-col">
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2">
+        <Link
+          href="/"
+          className={buttonVariants({ variant: "ghost", size: "icon" })}
+          aria-label="Back to home"
+        >
+          <ArrowLeftIcon aria-hidden="true" />
+        </Link>
+        <h1 className="truncate text-sm font-medium">{name}</h1>
+        <div className="ml-auto">
+          <ZoomControls
+            zoom={zoom}
+            isFit={manualZoom === null}
+            onZoomIn={() => setManualZoom(zoomIn(zoom))}
+            onZoomOut={() => setManualZoom(zoomOut(zoom))}
+            onFit={() => setManualZoom(null)}
+          />
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1">
+        <ToolRail />
+        <main
+          ref={viewportRef}
+          className="relative min-w-0 flex-1 overflow-auto bg-muted"
+          aria-label="Poster canvas"
+        >
+          <CanvasErrorBoundary>
+            {viewport && <Canvas viewport={viewport} zoom={zoom} />}
+          </CanvasErrorBoundary>
+        </main>
+        {/* The properties panel goes here in Phase 2. */}
+      </div>
+    </div>
+  );
+}

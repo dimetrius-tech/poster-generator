@@ -105,15 +105,16 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test`. Al
 - [x] **Phase 0 – Setup:** scaffold Next.js, Tailwind, shadcn/ui, ESLint/Prettier, Vitest, Playwright,
       GitHub Actions CI, README skeleton. Deploy deferred: Vercel is paused; pick a free host before Phase 6
       (Cloudflare Workers via OpenNext, Netlify or GitHub Pages).
-- [ ] **Phase 1 – Document model & canvas:** schema + store, a page at a preset size, and adding, selecting,
+- [x] **Phase 1 – Document model & canvas:** schema + store, a page at a preset size, and adding, selecting,
       moving, resizing and rotating every element type (text, image, price, label, QR, shape).
+      The image element is a placeholder until upload lands in Phase 4.
 - [ ] **Phase 2 – Editing UX:** properties panel (fonts, colors, alignment, price formatting, QR URL),
       undo/redo, layers panel (show/hide, lock, z-order), keyboard shortcuts
       (undo/redo, delete, duplicate, arrow-key nudge).
 - [ ] **Phase 3 – Layout tools:** snapping and alignment guides (page center/edges, other elements),
       page sizes A3/A4/A5/US Letter in portrait and landscape.
-- [ ] **Phase 4 – Templates & persistence:** 3–5 starter templates, autosaved drafts, a drafts list,
-      JSON import/export of a poster.
+- [ ] **Phase 4 – Templates & persistence:** image upload (PNG/JPEG, other formats converted; blobs in
+      IndexedDB), 3–5 starter templates, autosaved drafts, a drafts list, JSON import/export of a poster.
 - [ ] **Phase 5 – PDF export:** react-pdf mapping for all element types, embedded fonts,
       export button with a loading state.
 - [ ] **Phase 6 – Polish:** landing page, empty states, accessibility, a "desktop recommended" notice

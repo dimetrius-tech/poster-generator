@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { applyTransform, MIN_ELEMENT_SIZE, normalizeRotation } from "./transform";
+import { createElement } from "./factories";
+import {
+  applyTransform,
+  MIN_ELEMENT_SIZE,
+  MIN_FONT_SIZE,
+  normalizeRotation,
+  transformElement,
+} from "./transform";
 
 const element = { width: 200, height: 100 };
 
@@ -49,5 +56,35 @@ describe("normalizeRotation", () => {
     [720, 0],
   ])("%d° → %d°", (input, expected) => {
     expect(normalizeRotation(input)).toBe(expected);
+  });
+});
+
+describe("transformElement", () => {
+  const page = { width: 595.28, height: 841.89 };
+  const move = { x: 1, y: 2, rotation: 0, scaleX: 1, scaleY: 1 };
+
+  it("resizes text horizontally and keeps its measured height", () => {
+    const text = createElement("text", page);
+    const patch = transformElement(text, { ...move, scaleX: 0.5, scaleY: 3 });
+    expect(patch.width).toBe(text.width * 0.5);
+    expect(patch.height).toBe(text.height);
+    expect(patch.fontSize).toBeUndefined();
+  });
+
+  it("scales a price's font size instead of stretching it", () => {
+    const price = createElement("price", page);
+    const patch = transformElement(price, { ...move, scaleX: 2, scaleY: 2 });
+    expect(patch.fontSize).toBe(price.type === "price" ? price.fontSize * 2 : NaN);
+  });
+
+  it("clamps the price font size", () => {
+    const price = createElement("price", page);
+    expect(transformElement(price, { ...move, scaleX: 0, scaleY: 0 }).fontSize).toBe(MIN_FONT_SIZE);
+  });
+
+  it("resizes shapes freely", () => {
+    const shape = createElement("shape", page);
+    const patch = transformElement(shape, { ...move, scaleX: 2, scaleY: 0.5 });
+    expect(patch).toMatchObject({ width: shape.width * 2, height: shape.height * 0.5 });
   });
 });

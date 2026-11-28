@@ -19,6 +19,8 @@ export default defineConfig({
     command: `pnpm build && pnpm start --port ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !isCI,
+    // Exposes window.__editor for tests (see src/features/editor/testHooks.ts).
+    env: { NEXT_PUBLIC_E2E: "1" },
     timeout: 180_000,
   },
 });

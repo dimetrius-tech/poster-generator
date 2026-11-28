@@ -143,3 +143,66 @@ test("dragging the rotation handle rotates the element", async ({ page }) => {
   expect(rotated.rotation).toBeGreaterThan(80);
   expect(rotated.rotation).toBeLessThan(100);
 });
+
+const update = (page: Page, id: string, patch: Record<string, unknown>) =>
+  page.evaluate(([id, patch]) => window.__editor!.store.getState().updateElement(id, patch), [
+    id,
+    patch,
+  ] as const);
+
+test("text grows taller instead of hiding lines that don't fit", async ({ page }) => {
+  const text = await addElement(page, "text");
+  await update(page, text.id, { text: "A much longer headline that wraps onto several lines" });
+  await expect
+    .poll(async () => (await getElement(page, text.id)).height)
+    .toBeGreaterThan(text.height * 2);
+});
+
+test("a price box hugs its number, and resizing scales the font", async ({ page }) => {
+  const price = await addElement(page, "price");
+  await update(page, price.id, { amount: 1299.99 });
+  await expect
+    .poll(async () => (await getElement(page, price.id)).width)
+    .toBeGreaterThan(price.width);
+
+  await drag(page, await handle(page, "bottom-right"), 60, 60);
+  const resized = await getElement(page, price.id);
+  expect(resized.type === "price" && resized.fontSize).toBeGreaterThan(44);
+});
+
+test("an un-encodable QR value shows a message instead of crashing", async ({ page }) => {
+  const qr = await addElement(page, "qr");
+  await update(page, qr.id, { value: "x".repeat(3000) });
+  await expect(page.getByText("Something went wrong while drawing the poster")).toHaveCount(0);
+  expect(await page.evaluate((id) => window.__editor!.getElementRect(id), qr.id)).not.toBeNull();
+  // The editor keeps working.
+  await addElement(page, "shape");
+});
+
+test("elements are clipped at the page edge, like the PDF", async ({ page }) => {
+  const shape = await addElement(page, "shape");
+  const pageRect = (await page.evaluate(() => window.__editor!.getPageRect()))!;
+  const zoom = await zoomOf(page);
+  // Hang the shape half off the right edge.
+  await update(page, shape.id, { x: pageRect.width / zoom - 100, y: 100, fill: "#ff0000" });
+
+  const pixel = (x: number, y: number) =>
+    page.evaluate(
+      ([x, y]) => {
+        const canvas = document.querySelector("canvas")!;
+        const box = canvas.getBoundingClientRect();
+        const ratio = canvas.width / box.width;
+        const data = canvas
+          .getContext("2d")!
+          .getImageData((x - box.left) * ratio, (y - box.top) * ratio, 1, 1).data;
+        return [data[0], data[1], data[2], data[3]];
+      },
+      [x, y] as const,
+    );
+
+  const y = pageRect.y + 150 * zoom;
+  // Konva redraws on the next animation frame, so wait for the red fill to appear.
+  await expect.poll(() => pixel(pageRect.x + pageRect.width - 20, y)).toEqual([255, 0, 0, 255]);
+  // Just outside the page edge: the grey background, not the shape.
+  expect(await pixel(pageRect.x + pageRect.width + 20, y)).not.toEqual([255, 0, 0, 255]);
+});

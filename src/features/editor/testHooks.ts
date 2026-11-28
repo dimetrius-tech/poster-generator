@@ -12,6 +12,8 @@ export type EditorTestHooks = {
   store: typeof useEditorStore;
   /** Bounding box of an element in page (CSS pixel) coordinates. */
   getElementRect: (id: string) => { x: number; y: number; width: number; height: number } | null;
+  /** The page's bounding box in page coordinates. */
+  getPageRect: () => { x: number; y: number; width: number; height: number } | null;
   /** Centre of a Transformer handle, e.g. "bottom-right" or "rotater", in page coordinates. */
   getHandlePosition: (name: string) => { x: number; y: number } | null;
 };
@@ -36,6 +38,12 @@ export function exposeTestHooks(stage: Konva.Stage | null): (() => void) | undef
       const node = stage.findOne(`#${id}`);
       if (!node) return null;
       const rect = node.getClientRect();
+      return { ...toPage(rect.x, rect.y), width: rect.width, height: rect.height };
+    },
+    getPageRect: () => {
+      const node = stage.findOne(".page");
+      if (!node) return null;
+      const rect = node.getClientRect({ skipShadow: true });
       return { ...toPage(rect.x, rect.y), width: rect.width, height: rect.height };
     },
     getHandlePosition: (name) => {

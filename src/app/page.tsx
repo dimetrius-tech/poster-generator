@@ -1,4 +1,6 @@
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+
+import { buttonVariants } from "@/components/ui/button";
 
 export default function Home() {
   return (
@@ -7,9 +9,9 @@ export default function Home() {
       <p className="max-w-md text-lg text-muted-foreground">
         Design ad posters on a free-form canvas and export them as print-ready PDFs.
       </p>
-      <Button size="lg" disabled>
-        Open editor (coming soon)
-      </Button>
+      <Link href="/editor" className={buttonVariants({ size: "lg" })}>
+        Open editor
+      </Link>
     </main>
   );
 }

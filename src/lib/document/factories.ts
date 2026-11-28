@@ -21,12 +21,16 @@ export function createDocument(name = "Untitled poster"): PosterDocument {
   };
 }
 
-/** Default size of each element type, in points. */
+/**
+ * Default size of each element type, in points. Text, label and price sizes are
+ * re-measured from their text on first draw; these are close guesses so the new
+ * element starts out centred.
+ */
 const DEFAULT_SIZES: Record<ElementType, { width: number; height: number }> = {
-  text: { width: 360, height: 60 },
+  text: { width: 360, height: 43.2 }, // 36 pt × line height 1.2
   image: { width: 280, height: 280 },
-  price: { width: 200, height: 64 },
-  label: { width: 140, height: 36 },
+  price: { width: 150, height: 52.8 }, // 44 pt × 1.2
+  label: { width: 140, height: 37.6 }, // 18 pt × 1.2 + 2 × 8 padding
   qr: { width: 120, height: 120 },
   shape: { width: 200, height: 140 },
 };

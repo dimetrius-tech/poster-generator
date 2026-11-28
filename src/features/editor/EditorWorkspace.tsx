@@ -12,6 +12,7 @@ import { Canvas, CANVAS_PADDING } from "./Canvas";
 import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
 import { HistoryControls } from "./HistoryControls";
 import { LayersPanel } from "./layers/LayersPanel";
+import { PropertiesPanel } from "./properties/PropertiesPanel";
 import { ToolRail } from "./ToolRail";
 import { useEditorShortcuts } from "./useEditorShortcuts";
 import { useElementSize } from "./useElementSize";
@@ -66,7 +67,7 @@ export function EditorWorkspace() {
             {viewport && <Canvas viewport={viewport} zoom={zoom} />}
           </CanvasErrorBoundary>
         </main>
-        {/* The properties panel goes here in Phase 2. */}
+        <PropertiesPanel />
       </div>
     </div>
   );

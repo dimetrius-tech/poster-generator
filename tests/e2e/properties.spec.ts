@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { addElement, centerOf, getElement, openEditor } from "./helpers";
+import { addElement, centerOf, getElement, openEditor, update } from "./helpers";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: /^(Element|Page)$/ });
 
@@ -148,4 +148,53 @@ test("arrange, duplicate and delete buttons", async ({ page }) => {
   await expect(
     page.getByRole("list", { name: "Layers, top first" }).getByRole("listitem"),
   ).toHaveCount(2);
+});
+
+// Regression tests from the Phase 2 debugging pass.
+
+test("a shortcut used while the colour picker has focus is its own undo step", async ({ page }) => {
+  await addElement(page, "shape");
+  const picker = page.getByLabel("Fill picker");
+  await picker.focus();
+  // What the native picker does while you drag through colours.
+  await picker.evaluate((el: HTMLInputElement) => {
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    setValue.call(el, "#ff0000");
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.keyboard.press("ControlOrMeta+d"); // picker still focused
+
+  const fills = () =>
+    page.evaluate(() =>
+      window
+        .__editor!.store.getState()
+        .document.elements.map((el) => ("fill" in el ? el.fill : "")),
+    );
+  expect(await fills()).toEqual(["#ff0000", "#ff0000"]);
+  await page.keyboard.press("ControlOrMeta+z");
+  expect(await fills()).toEqual(["#ff0000"]); // only the duplicate is undone
+});
+
+test("focusing and leaving a number field doesn't round the value", async ({ page }) => {
+  const shape = await addElement(page, "shape");
+  await update(page, shape.id, { x: 100.1234 });
+  const x = page.getByLabel("X", { exact: true });
+  await x.focus();
+  await x.blur();
+  expect((await getElement(page, shape.id)).x).toBe(100.1234);
+});
+
+test("undoing a rename updates the name field", async ({ page }) => {
+  const name = page.getByLabel("Name");
+  await name.fill("Summer sale");
+  await name.press("Enter");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(name).toHaveValue("Untitled poster");
+});
+
+test("price formats that look the same are listed once", async ({ page }) => {
+  await addElement(page, "price");
+  await page.getByLabel("Format").click();
+  const options = await page.getByRole("option").allTextContents();
+  expect(new Set(options).size).toBe(options.length);
 });

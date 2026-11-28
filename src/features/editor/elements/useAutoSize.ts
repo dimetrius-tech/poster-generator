@@ -14,6 +14,7 @@ const round = (n: number) => Math.max(MIN_ELEMENT_SIZE, Math.round(n * 100) / 10
  * cut off and the PDF gets the same box. Konva measures a Text node's height (and, with
  * no width set, its width) from its content. Runs after every render, but only writes
  * when the measurement differs, so it settles after one extra render.
+ * Measured sizes are derived data, so they stay out of undo history.
  */
 export function useAutoSize(
   element: PosterElement,
@@ -30,6 +31,7 @@ export function useAutoSize(
     const height = round(node.height());
     if (axes.width && Math.abs(width - element.width) > 0.01) patch.width = width;
     if (axes.height && Math.abs(height - element.height) > 0.01) patch.height = height;
-    if (patch.width !== undefined || patch.height !== undefined) updateElement(element.id, patch);
+    if (patch.width !== undefined || patch.height !== undefined)
+      updateElement(element.id, patch, { track: false });
   });
 }

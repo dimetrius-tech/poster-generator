@@ -3,7 +3,7 @@
 import type Konva from "konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 import { useEffect, useMemo, useRef } from "react";
-import { Layer, Rect, Stage } from "react-konva";
+import { Group, Layer, Rect, Stage } from "react-konva";
 
 import { sortByZIndex, useEditorStore } from "@/lib/store/editorStore";
 
@@ -68,9 +68,13 @@ export function Canvas({ viewport, zoom }: CanvasProps) {
           shadowBlur={12 / zoom}
           shadowOffsetY={2 / zoom}
         />
-        {visible.map((element) => (
-          <ElementNode key={element.id} element={element} />
-        ))}
+        {/* Clip to the page, like the PDF. The selection handles stay outside the clip,
+            so an element hanging off the edge can still be grabbed and moved back. */}
+        <Group clipX={0} clipY={0} clipWidth={page.width} clipHeight={page.height}>
+          {visible.map((element) => (
+            <ElementNode key={element.id} element={element} />
+          ))}
+        </Group>
         <SelectionTransformer selected={selected} zoom={zoom} />
       </Layer>
     </Stage>

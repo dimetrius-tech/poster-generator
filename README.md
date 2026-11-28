@@ -24,7 +24,7 @@ _Work in progress. See the roadmap in [`CLAUDE.md`](./CLAUDE.md)._
 | PDF export    | `@react-pdf/renderer` (client-side)              |
 | Storage       | Browser only: localStorage + IndexedDB           |
 | Tests         | Vitest (unit), Playwright (end-to-end)           |
-| Hosting / CI  | Vercel (preview deploy per PR), GitHub Actions   |
+| CI            | GitHub Actions                                   |
 
 ## Architecture
 

@@ -25,7 +25,7 @@ and downloads the poster as a vector PDF.
 | QR codes          | `qrcode` (generated in the browser from a user-entered URL or text)                  |
 | Storage (v1)      | Browser only: document JSON in localStorage, image blobs in IndexedDB (`idb-keyval`) |
 | Tests             | Vitest (unit) + Playwright (end-to-end)                                              |
-| Hosting / CI      | Vercel (preview deploy per PR) + GitHub Actions (lint, typecheck, test, build)       |
+| Hosting / CI      | GitHub Actions (lint, typecheck, test, build); hosting TBD (runs locally for now)    |
 
 No backend, database or auth in v1. Next.js route handlers will be used later only for AI features
 (to keep API keys server-side).
@@ -102,8 +102,9 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test`. Al
 
 **v1 (portfolio MVP)**
 
-- [ ] **Phase 0 – Setup:** scaffold Next.js, Tailwind, shadcn/ui, ESLint/Prettier, Vitest, Playwright,
-      GitHub Actions CI, Vercel deploy, README skeleton.
+- [x] **Phase 0 – Setup:** scaffold Next.js, Tailwind, shadcn/ui, ESLint/Prettier, Vitest, Playwright,
+      GitHub Actions CI, README skeleton. Deploy deferred: Vercel is paused; pick a free host before Phase 6
+      (Cloudflare Workers via OpenNext, Netlify or GitHub Pages).
 - [ ] **Phase 1 – Document model & canvas:** schema + store, a page at a preset size, and adding, selecting,
       moving, resizing and rotating every element type (text, image, price, label, QR, shape).
 - [ ] **Phase 2 – Editing UX:** properties panel (fonts, colors, alignment, price formatting, QR URL),

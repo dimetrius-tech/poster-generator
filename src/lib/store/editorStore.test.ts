@@ -97,6 +97,34 @@ describe("editorStore actions", () => {
   });
 });
 
+describe("page size and alignment", () => {
+  it("changes the page size, scales the design, and undoes in one step", () => {
+    store.getState().addElement("shape");
+    const before = elements()[0]!;
+    store.getState().setPageSize("A3", "portrait");
+    expect(store.getState().document.page.size).toBe("A3");
+    expect(elements()[0]!.width).toBeGreaterThan(before.width);
+    undo();
+    expect(store.getState().document.page.size).toBe("A4");
+    expect(elements()[0]).toEqual(before);
+  });
+
+  it("ignores choosing the current size", () => {
+    const steps = history().pastStates.length;
+    store.getState().setPageSize("A4", "portrait");
+    expect(history().pastStates.length).toBe(steps);
+  });
+
+  it("aligns an element to the page", () => {
+    const id = store.getState().addElement("shape");
+    store.getState().alignElement(id, "left");
+    store.getState().alignElement(id, "bottom");
+    const el = elements()[0]!;
+    expect(el.x).toBe(0);
+    expect(el.y + el.height).toBeCloseTo(store.getState().document.page.height, 2);
+  });
+});
+
 describe("undo history", () => {
   it("undoes and redoes document changes", () => {
     const id = store.getState().addElement("shape");

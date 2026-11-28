@@ -16,6 +16,7 @@ import { canReorder, type ReorderDirection } from "@/lib/document/zOrder";
 import { useEditorStore } from "@/lib/store/editorStore";
 
 import { PanelSection } from "../PanelSection";
+import { AlignToPage } from "./AlignToPage";
 
 const ARRANGE: readonly {
   direction: ReorderDirection;
@@ -37,6 +38,7 @@ export function ArrangeActions({ element }: { element: PosterElement }) {
 
   return (
     <PanelSection title="Arrange">
+      <AlignToPage elementId={element.id} />
       <div className="flex gap-1" role="group" aria-label="Layer order">
         {ARRANGE.map(({ direction, label, shortcut, icon: Icon }) => (
           <Button

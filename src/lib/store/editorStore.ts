@@ -7,10 +7,14 @@ import {
   pageSchema,
   posterElementSchema,
   type ElementType,
+  type Orientation,
+  type PageSizeId,
   type PosterDocument,
   type PosterElement,
 } from "@/lib/document/schema";
 import { reorder, type ReorderDirection } from "@/lib/document/zOrder";
+import { alignToPage, type PageAlignment } from "@/lib/layout/align";
+import { resizeDesign } from "@/lib/layout/resizePage";
 
 import { endGesture, groupGestures } from "./history";
 
@@ -47,6 +51,10 @@ export type EditorState = {
   duplicateElement: (id: string) => string | null;
   reorderElement: (id: string, direction: ReorderDirection) => void;
   setPageBackground: (color: string) => void;
+  /** Changes the page size/orientation and scales the design to fit (one undo step). */
+  setPageSize: (size: PageSizeId, orientation: Orientation) => void;
+  /** Moves an element so its visible box touches a page edge or centre line. */
+  alignElement: (id: string, alignment: PageAlignment) => void;
   renameDocument: (name: string) => void;
   selectElement: (id: string | null) => void;
 };
@@ -137,6 +145,18 @@ export const useEditorStore = create<EditorState>()(
         const page = pageSchema.safeParse({ ...document.page, background: color });
         if (!page.success || page.data.background === document.page.background) return;
         set({ document: { ...document, page: page.data } });
+      },
+
+      setPageSize: (size, orientation) => {
+        const { document } = get();
+        if (document.page.size === size && document.page.orientation === orientation) return;
+        set({ document: resizeDesign(document, size, orientation) });
+      },
+
+      alignElement: (id, alignment) => {
+        const { document, updateElement } = get();
+        const element = document.elements.find((el) => el.id === id);
+        if (element) updateElement(id, alignToPage(element, document.page, alignment));
       },
 
       renameDocument: (name) => {

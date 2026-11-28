@@ -13,19 +13,19 @@ and downloads the poster as a vector PDF.
 
 ## Tech stack
 
-| Area | Choice |
-|---|---|
-| Framework | Next.js (App Router), React, TypeScript (`strict: true`) |
-| Package manager | pnpm |
-| Styling / UI | Tailwind CSS + shadcn/ui (components live in `src/components/ui`) |
-| Canvas editor | Konva via `react-konva` (Transformer for resize and rotate) |
-| State | Zustand + `zundo` (undo/redo); persist middleware for drafts |
-| Schema validation | Zod (poster document schema, persisted and imported data) |
-| PDF export | `@react-pdf/renderer`, generated **client-side** |
-| QR codes | `qrcode` (generated in the browser from a user-entered URL or text) |
-| Storage (v1) | Browser only: document JSON in localStorage, image blobs in IndexedDB (`idb-keyval`) |
-| Tests | Vitest (unit) + Playwright (end-to-end) |
-| Hosting / CI | Vercel (preview deploy per PR) + GitHub Actions (lint, typecheck, test, build) |
+| Area              | Choice                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| Framework         | Next.js (App Router), React, TypeScript (`strict: true`)                             |
+| Package manager   | pnpm                                                                                 |
+| Styling / UI      | Tailwind CSS + shadcn/ui (components live in `src/components/ui`)                    |
+| Canvas editor     | Konva via `react-konva` (Transformer for resize and rotate)                          |
+| State             | Zustand + `zundo` (undo/redo); persist middleware for drafts                         |
+| Schema validation | Zod (poster document schema, persisted and imported data)                            |
+| PDF export        | `@react-pdf/renderer`, generated **client-side**                                     |
+| QR codes          | `qrcode` (generated in the browser from a user-entered URL or text)                  |
+| Storage (v1)      | Browser only: document JSON in localStorage, image blobs in IndexedDB (`idb-keyval`) |
+| Tests             | Vitest (unit) + Playwright (end-to-end)                                              |
+| Hosting / CI      | GitHub Actions (lint, typecheck, test, build); hosting TBD (runs locally for now)    |
 
 No backend, database or auth in v1. Next.js route handlers will be used later only for AI features
 (to keep API keys server-side).
@@ -41,6 +41,7 @@ PosterDocument (JSON, Zustand store)
 ```
 
 Rules:
+
 - **All units are PDF points** (1 pt = 1/72 inch). A4 = 595.28 × 841.89 pt. The editor only
   applies a zoom/scale factor for display; it never stores pixels. This keeps the PDF mapping 1:1.
 - Every element has `id`, `type`, `x`, `y`, `width`, `height`, `rotation`, `zIndex`, `locked`,
@@ -100,8 +101,10 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test`. Al
 ## Roadmap
 
 **v1 (portfolio MVP)**
-- [ ] **Phase 0 – Setup:** scaffold Next.js, Tailwind, shadcn/ui, ESLint/Prettier, Vitest, Playwright,
-      GitHub Actions CI, Vercel deploy, README skeleton.
+
+- [x] **Phase 0 – Setup:** scaffold Next.js, Tailwind, shadcn/ui, ESLint/Prettier, Vitest, Playwright,
+      GitHub Actions CI, README skeleton. Deploy deferred: Vercel is paused; pick a free host before Phase 6
+      (Cloudflare Workers via OpenNext, Netlify or GitHub Pages).
 - [ ] **Phase 1 – Document model & canvas:** schema + store, a page at a preset size, and adding, selecting,
       moving, resizing and rotating every element type (text, image, price, label, QR, shape).
 - [ ] **Phase 2 – Editing UX:** properties panel (fonts, colors, alignment, price formatting, QR URL),
@@ -117,6 +120,7 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test`. Al
       on small screens, README with screenshots/GIF and an architecture section.
 
 **Later (not in v1, keep the architecture ready for them)**
+
 - AI copywriting: generate or improve the title, description and labels from keywords (Claude API via a route handler).
 - Background removal for product photos.
 - AI suggestions for layout and color scheme based on the product image or category.

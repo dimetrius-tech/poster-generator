@@ -4,13 +4,14 @@ import type Konva from "konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 
 import type { PosterElement } from "@/lib/document/schema";
-import { applyTransform } from "@/lib/document/transform";
+import { transformElement } from "@/lib/document/transform";
 import { useEditorStore } from "@/lib/store/editorStore";
 
 /**
  * Props shared by every element's root Konva Group: position, selection, drag, and
  * resize/rotate. Size is never kept as Konva scale. During a transform, the scale is
- * folded into width/height on every frame, so text and strokes never look stretched.
+ * folded into the element on every frame (see `transformElement` for the per-type
+ * rules), so text and strokes never look stretched.
  */
 export function useNodeHandlers(element: PosterElement) {
   const updateElement = useEditorStore((s) => s.updateElement);
@@ -21,7 +22,7 @@ export function useNodeHandlers(element: PosterElement) {
     // frames can fire before React re-renders, and each one resets the node's scale.
     const current = useEditorStore.getState().document.elements.find((el) => el.id === element.id);
     if (!current) return;
-    const patch = applyTransform(current, {
+    const patch = transformElement(current, {
       x: node.x(),
       y: node.y(),
       rotation: node.rotation(),

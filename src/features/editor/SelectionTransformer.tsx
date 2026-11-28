@@ -7,6 +7,8 @@ import { Transformer } from "react-konva";
 import { MIN_ELEMENT_SIZE } from "@/lib/document/transform";
 import type { PosterElement } from "@/lib/document/schema";
 
+import { RESIZE_RULES } from "./resizeRules";
+
 const ROTATION_SNAPS = Array.from({ length: 24 }, (_, i) => i * 15);
 const SELECTION_COLOR = "#2563eb";
 
@@ -35,6 +37,7 @@ export function SelectionTransformer({
   }, [selected]);
 
   const locked = selected?.locked ?? false;
+  const rule = selected ? RESIZE_RULES[selected.type] : undefined;
 
   return (
     <Transformer
@@ -42,7 +45,8 @@ export function SelectionTransformer({
       name="selection-transformer"
       rotateEnabled={!locked}
       resizeEnabled={!locked}
-      keepRatio={false}
+      enabledAnchors={rule?.anchors}
+      keepRatio={rule?.keepRatio ?? false}
       // Holding Shift snaps rotation to 15° steps. A tolerance of half a step always snaps.
       rotationSnaps={shiftHeld ? ROTATION_SNAPS : []}
       rotationSnapTolerance={7.5}

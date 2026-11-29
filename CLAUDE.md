@@ -123,12 +123,12 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test`. Al
       IndexedDB), 3–5 starter templates, autosaved drafts, a drafts list, JSON import/export of a poster.
 - [x] **Phase 5 – PDF export:** react-pdf mapping for all element types, embedded fonts,
       export button with a loading state.
-- [ ] **Phase 6 – Polish:**
+- [x] **Phase 6 – Polish:**
   - [x] Landing page (#19)
   - [x] Empty states (#20)
   - [x] Accessibility (#21)
   - [x] A "desktop recommended" notice on small screens (#20)
-  - [ ] README with screenshots/GIF and an architecture section
+  - [x] README with screenshots/GIF and an architecture section
 
 **Later (not in v1, keep the architecture ready for them)**
 

@@ -16,7 +16,8 @@
     "templates:illustrations": "node scripts/render-illustrations.mjs",
     "templates:previews": "node scripts/render-template-previews.mjs",
     "test:smoke": "playwright test --config playwright.smoke.config.ts",
-    "landing:images": "node scripts/render-landing.mjs"
+    "landing:images": "node scripts/render-landing.mjs",
+    "readme:images": "node scripts/render-readme.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

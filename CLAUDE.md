@@ -25,7 +25,7 @@ and downloads the poster as a vector PDF.
 | QR codes          | `qrcode` (generated in the browser from a user-entered URL or text)                  |
 | Storage (v1)      | Browser only: document JSON in localStorage, image blobs in IndexedDB (`idb-keyval`) |
 | Tests             | Vitest (unit) + Playwright (end-to-end)                                              |
-| Hosting / CI      | GitHub Actions (lint, typecheck, test, build); hosting TBD (runs locally for now)    |
+| Hosting / CI      | Netlify (`netlify.toml`; previews per PR); GitHub Actions (lint, typecheck, test)    |
 
 No backend, database or auth in v1. Next.js route handlers will be used later only for AI features
 (to keep API keys server-side).
@@ -98,6 +98,7 @@ pnpm lint           # ESLint
 pnpm typecheck      # tsc --noEmit
 pnpm test           # Vitest unit tests
 pnpm test:e2e       # Playwright end-to-end tests
+SMOKE_URL=… pnpm test:smoke   # smoke test a deployed site (UI only)
 ```
 
 Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test`. Also run
@@ -108,8 +109,8 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test`. Al
 **v1 (portfolio MVP)**
 
 - [x] **Phase 0 – Setup:** scaffold Next.js, Tailwind, shadcn/ui, ESLint/Prettier, Vitest, Playwright,
-      GitHub Actions CI, README skeleton. Deploy deferred: Vercel is paused; pick a free host before Phase 6
-      (Cloudflare Workers via OpenNext, Netlify or GitHub Pages).
+      GitHub Actions CI, README skeleton. Hosted on Netlify (set up in Phase 6):
+      https://poster-generator-2wo9.netlify.app
 - [x] **Phase 1 – Document model & canvas:** schema + store, a page at a preset size, and adding, selecting,
       moving, resizing and rotating every element type (text, image, price, label, QR, shape).
       The image element is a placeholder until upload lands in Phase 4.

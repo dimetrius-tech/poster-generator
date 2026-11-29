@@ -2,25 +2,24 @@ import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 
 import { DraftsSection } from "@/features/drafts/DraftsSection";
+import { Hero } from "@/features/landing/Hero";
+import { HowItWorks } from "@/features/landing/HowItWorks";
 import { TEMPLATES } from "@/features/templates/catalog";
 import { TemplateCard } from "@/features/templates/TemplateCard";
 
 /**
- * The start screen. A Server Component (fast first load). Only the template cards and
- * the drafts list run in the browser, because drafts live in the browser's storage.
+ * The home page: a short pitch, then the start screen (new poster, templates, drafts).
+ * A Server Component (fast first load). Only the template cards and the drafts list
+ * run in the browser, because drafts live in the browser's storage.
  */
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 space-y-10 px-6 py-10">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Poster Generator</h1>
-        <p className="max-w-xl text-muted-foreground">
-          Design ad posters on a free-form canvas and export them as print-ready PDFs. No sign-up:
-          everything stays in your browser.
-        </p>
-      </header>
+    <main className="mx-auto w-full max-w-6xl flex-1 space-y-12 px-6 py-8 sm:py-12">
+      <p className="text-sm font-semibold tracking-tight">Poster Generator</p>
+      <Hero />
+      <HowItWorks />
 
-      <section aria-labelledby="new-heading" className="space-y-4">
+      <section id="start" aria-labelledby="new-heading" className="scroll-mt-6 space-y-4">
         <h2 id="new-heading" className="text-lg font-semibold">
           Start a new poster
         </h2>

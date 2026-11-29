@@ -24,6 +24,20 @@ export const FONTS: readonly FontSource[] = [
 
 export const DEFAULT_FONT_FAMILY = "Inter";
 
+/**
+ * Vertical metrics of each family, in em (font units ÷ unitsPerEm), the same for both
+ * weights. Browsers use them to place canvas text in its line (the font's ascent +
+ * descent box is centred in the line height), and react-pdf doesn't, so the PDF uses
+ * them to put text at the same height. All three fonts set USE_TYPO_METRICS and have
+ * equal hhea and typo values, so every browser and OS uses these numbers.
+ * Checked against the TTF files by a unit test.
+ */
+export const FONT_METRICS: Record<string, { ascent: number; descent: number }> = {
+  Inter: { ascent: 1984 / 2048, descent: 494 / 2048 },
+  Oswald: { ascent: 1193 / 1000, descent: 289 / 1000 },
+  "Playfair Display": { ascent: 1082 / 1000, descent: 251 / 1000 },
+};
+
 export const FONT_FAMILIES: readonly string[] = [...new Set(FONTS.map((f) => f.family))];
 
 /**

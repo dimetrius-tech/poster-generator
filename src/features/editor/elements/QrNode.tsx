@@ -3,14 +3,11 @@
 import { useMemo } from "react";
 import { Group, Rect, Shape, Text } from "react-konva";
 
-import { getQrMatrix, QR_ERROR_MESSAGES } from "@/lib/document/qr";
+import { getQrMatrix, QR_ERROR_MESSAGES, qrLayout } from "@/lib/document/qr";
 import type { QrElement } from "@/lib/document/schema";
 import { DEFAULT_FONT_FAMILY } from "@/lib/fonts/registry";
 
 import { useNodeHandlers } from "./useNodeHandlers";
-
-/** Light margin around the code, in modules. The QR spec asks for 4; 2 is the usual minimum in print. */
-const QUIET_ZONE = 2;
 
 export function QrNode({ element }: { element: QrElement }) {
   const handlers = useNodeHandlers(element);
@@ -45,11 +42,7 @@ export function QrNode({ element }: { element: QrElement }) {
   }
 
   const { matrix } = result;
-  // Keep modules square: fit the code into the smaller side and centre it.
-  const side = Math.min(element.width, element.height);
-  const moduleSize = side / (matrix.size + QUIET_ZONE * 2);
-  const offsetX = (element.width - side) / 2 + QUIET_ZONE * moduleSize;
-  const offsetY = (element.height - side) / 2 + QUIET_ZONE * moduleSize;
+  const { moduleSize, offsetX, offsetY } = qrLayout(element, matrix);
 
   return (
     <Group {...handlers}>

@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { redo, undo, useEditorStore } from "@/lib/store/editorStore";
 import { activeGesture, beginGesture, endGesture } from "@/lib/store/history";
 
+import { deleteWithFocus } from "./deleteWithFocus";
 import { isTypingTarget, resolveShortcut } from "./shortcuts";
 
 const ARROW_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
@@ -50,7 +51,7 @@ export function useEditorShortcuts() {
           break;
         case "delete":
           if (!selected || selected.locked) return;
-          store.deleteElement(selected.id);
+          deleteWithFocus(selected.id);
           break;
         case "nudge":
           if (!selected || selected.locked) return;

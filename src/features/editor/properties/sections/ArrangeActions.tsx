@@ -15,6 +15,8 @@ import type { PosterElement } from "@/lib/document/schema";
 import { canReorder, type ReorderDirection } from "@/lib/document/zOrder";
 import { useEditorStore } from "@/lib/store/editorStore";
 
+import { deleteWithFocus } from "../../deleteWithFocus";
+
 import { PanelSection } from "../PanelSection";
 import { AlignToPage } from "./AlignToPage";
 
@@ -34,7 +36,6 @@ export function ArrangeActions({ element }: { element: PosterElement }) {
   const elements = useEditorStore((s) => s.document.elements);
   const reorderElement = useEditorStore((s) => s.reorderElement);
   const duplicateElement = useEditorStore((s) => s.duplicateElement);
-  const deleteElement = useEditorStore((s) => s.deleteElement);
 
   return (
     <PanelSection title="Arrange">
@@ -58,7 +59,7 @@ export function ArrangeActions({ element }: { element: PosterElement }) {
         <Button variant="outline" size="sm" onClick={() => duplicateElement(element.id)}>
           <CopyIcon aria-hidden="true" /> Duplicate
         </Button>
-        <Button variant="destructive" size="sm" onClick={() => deleteElement(element.id)}>
+        <Button variant="destructive" size="sm" onClick={() => deleteWithFocus(element.id)}>
           <Trash2Icon aria-hidden="true" /> Delete
         </Button>
       </div>

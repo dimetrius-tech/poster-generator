@@ -38,6 +38,7 @@ export function LayerRow({ element, selected }: { element: PosterElement; select
         type="button"
         aria-pressed={selected}
         aria-label={`${typeLabel}: ${name}`}
+        data-layer-id={element.id}
         onClick={() => selectElement(element.id)}
         className={cn(
           "flex min-w-0 flex-1 items-center gap-2 rounded-md py-1.5 pl-2 text-left outline-none",

@@ -13,8 +13,10 @@ export function PropertiesPanel() {
 
   return (
     <aside
+      id="properties"
+      tabIndex={-1}
       aria-labelledby="properties-heading"
-      className="hidden w-72 shrink-0 flex-col overflow-y-auto border-l md:flex"
+      className="hidden w-72 shrink-0 flex-col overflow-y-auto border-l outline-none md:flex"
     >
       <h2
         id="properties-heading"

@@ -4,7 +4,7 @@ Design ad posters on a free-form canvas and export them as print-ready vector PD
 Place and style a product image, title, description, labels, price and QR code, then download the result.
 It runs entirely in your browser, with no sign-up.
 
-**Live demo:** _coming soon_
+**Live demo:** https://poster-generator-2wo9.netlify.app
 
 <!-- TODO (Phase 6): screenshot / GIF of the editor -->
 
@@ -24,7 +24,7 @@ _Work in progress. See the roadmap in [`CLAUDE.md`](./CLAUDE.md)._
 | PDF export    | `@react-pdf/renderer` (client-side)              |
 | Storage       | Browser only: localStorage + IndexedDB           |
 | Tests         | Vitest (unit), Playwright (end-to-end)           |
-| CI            | GitHub Actions                                   |
+| CI / hosting  | GitHub Actions, Netlify                          |
 
 ## Architecture
 
@@ -56,5 +56,15 @@ pnpm dev          # http://localhost:3000
 | `pnpm test`       | Unit tests (Vitest)            |
 | `pnpm test:watch` | Unit tests in watch mode       |
 | `pnpm test:e2e`   | End-to-end tests (Playwright)  |
+| `pnpm test:smoke` | Smoke test a deployed site     |
 
 Before the first e2e run, install the browser once: `pnpm exec playwright install chromium`.
+
+## Deployment
+
+The site is hosted on [Netlify](https://www.netlify.com), which builds `main` on every merge and gives
+each pull request a preview link. Build settings live in `netlify.toml`. To check a deployed site:
+
+```bash
+SMOKE_URL=https://poster-generator-2wo9.netlify.app pnpm test:smoke
+```

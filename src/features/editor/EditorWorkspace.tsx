@@ -13,10 +13,12 @@ import { useEditorStore } from "@/lib/store/editorStore";
 import { Canvas, CANVAS_PADDING } from "./Canvas";
 import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
 import { CanvasNotice } from "./CanvasNotice";
+import { EmptyCanvasHint } from "./EmptyCanvasHint";
 import { FileMenu } from "./FileMenu";
 import { HistoryControls } from "./HistoryControls";
 import { SaveStatus } from "./SaveStatus";
 import { useAutosave } from "./useAutosave";
+import { SmallScreenNotice } from "./SmallScreenNotice";
 import { SnapToggle } from "./SnapToggle";
 import { LayersPanel } from "./layers/LayersPanel";
 import { PropertiesPanel } from "./properties/PropertiesPanel";
@@ -40,6 +42,7 @@ export function EditorWorkspace() {
 
   return (
     <div className="flex h-dvh flex-col">
+      <SmallScreenNotice />
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2">
         <Link
           href="/"
@@ -48,21 +51,28 @@ export function EditorWorkspace() {
         >
           <ArrowLeftIcon aria-hidden="true" />
         </Link>
-        <h1 className="truncate text-sm font-medium">{name}</h1>
-        <div className="ml-4">
+        <h1 className="min-w-0 truncate text-sm font-medium">{name}</h1>
+        <div className="ml-1 shrink-0 sm:ml-4">
           <HistoryControls />
         </div>
-        <SaveStatus />
-        <div className="ml-auto flex items-center gap-2">
+        {/* Narrow screens keep only what fits: undo/redo, File and Download PDF. */}
+        <div className="hidden md:block">
+          <SaveStatus />
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <FileMenu />
-          <SnapToggle />
-          <ZoomControls
-            zoom={zoom}
-            isFit={manualZoom === null}
-            onZoomIn={() => setManualZoom(zoomIn(zoom))}
-            onZoomOut={() => setManualZoom(zoomOut(zoom))}
-            onFit={() => setManualZoom(null)}
-          />
+          <div className="hidden md:block">
+            <SnapToggle />
+          </div>
+          <div className="hidden sm:block">
+            <ZoomControls
+              zoom={zoom}
+              isFit={manualZoom === null}
+              onZoomIn={() => setManualZoom(zoomIn(zoom))}
+              onZoomOut={() => setManualZoom(zoomOut(zoom))}
+              onFit={() => setManualZoom(null)}
+            />
+          </div>
           <DownloadPdfButton />
         </div>
       </header>
@@ -80,6 +90,7 @@ export function EditorWorkspace() {
             <CanvasNotice />
             <ExportProblemsPanel />
           </div>
+          <EmptyCanvasHint />
           <CanvasErrorBoundary>
             {viewport && <Canvas viewport={viewport} zoom={zoom} />}
           </CanvasErrorBoundary>

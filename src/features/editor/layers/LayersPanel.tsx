@@ -13,7 +13,10 @@ export function LayersPanel() {
   const topFirst = useMemo(() => sortByZIndex(elements).reverse(), [elements]);
 
   return (
-    <aside aria-labelledby="layers-heading" className="flex w-56 shrink-0 flex-col border-r">
+    <aside
+      aria-labelledby="layers-heading"
+      className="hidden w-56 shrink-0 flex-col border-r lg:flex"
+    >
       <h2
         id="layers-heading"
         className="flex h-10 shrink-0 items-center justify-between border-b px-3 text-sm font-medium"

@@ -87,7 +87,9 @@ export function PageProperties() {
         />
       </PanelSection>
       <p className="px-3 py-3 text-xs text-muted-foreground">
-        Select an element on the canvas or in the layers list to edit it.
+        Select an element on the canvas
+        {/* The layers list is hidden below 1024 px (see EditorWorkspace). */}
+        <span className="hidden lg:inline"> or in the layers list</span> to edit it.
       </p>
     </>
   );

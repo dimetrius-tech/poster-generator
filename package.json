@@ -2,6 +2,7 @@
   "name": "poster-generator",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -16,7 +17,8 @@
     "templates:illustrations": "node scripts/render-illustrations.mjs",
     "templates:previews": "node scripts/render-template-previews.mjs",
     "test:smoke": "playwright test --config playwright.smoke.config.ts",
-    "landing:images": "node scripts/render-landing.mjs"
+    "landing:images": "node scripts/render-landing.mjs",
+    "readme:media": "node scripts/render-readme-media.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -52,6 +54,7 @@
     "eslint-config-next": "16.4.6",
     "eslint-config-prettier": "^10.1.9",
     "fake-indexeddb": "^6.2.8",
+    "gifenc": "^1.0.3",
     "jsdom": "^31.0.1",
     "pdfjs-dist": "^6.5.438",
     "prettier": "^3.10.1",

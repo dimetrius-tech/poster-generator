@@ -5,7 +5,8 @@ import { useEffect } from "react";
 import { redo, undo, useEditorStore } from "@/lib/store/editorStore";
 import { activeGesture, beginGesture, endGesture } from "@/lib/store/history";
 
-import { isTypingTarget, resolveShortcut } from "./shortcuts";
+import { deleteWithFocus } from "./deleteWithFocus";
+import { arrowKeysBelongToControls, isTypingTarget, resolveShortcut } from "./shortcuts";
 
 const ARROW_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
 
@@ -20,6 +21,7 @@ export function useEditorShortcuts() {
       // A field can keep focus (and its open undo gesture) after editing, e.g. the colour
       // picker. Close that gesture first, so this command becomes its own undo step
       // instead of being merged into the field's. A held arrow key keeps its own gesture.
+      if (command.type === "nudge" && arrowKeysBelongToControls(e.target)) return;
       if (command.type === "nudge") {
         if (activeGesture() !== "nudge") {
           endGesture();
@@ -50,7 +52,7 @@ export function useEditorShortcuts() {
           break;
         case "delete":
           if (!selected || selected.locked) return;
-          store.deleteElement(selected.id);
+          deleteWithFocus(selected.id);
           break;
         case "nudge":
           if (!selected || selected.locked) return;

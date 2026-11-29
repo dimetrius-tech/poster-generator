@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { isTypingTarget, NUDGE_LARGE, resolveShortcut, type KeyInput } from "./shortcuts";
+import {
+  arrowKeysBelongToControls,
+  isTypingTarget,
+  NUDGE_LARGE,
+  resolveShortcut,
+  type KeyInput,
+} from "./shortcuts";
 
 const key = (k: Partial<KeyInput>): KeyInput => ({
   key: "",
@@ -74,5 +80,35 @@ describe("isTypingTarget", () => {
     expect(isTypingTarget(make("<input type='color'>"))).toBe(false);
     expect(isTypingTarget(make("<button>x</button>"))).toBe(false);
     expect(isTypingTarget(null)).toBe(false);
+  });
+});
+
+describe("arrowKeysBelongToControls", () => {
+  function inside(html: string, selector: string) {
+    document.body.innerHTML = html;
+    return document.querySelector(selector);
+  }
+
+  it.each([
+    ['<aside id="properties"><div role="group"><button id="t">Bold</button></div></aside>'],
+    ['<header><button id="t">Zoom in</button></header>'],
+    ['<div role="menu"><div id="t" role="menuitem">Open</div></div>'],
+    ['<div role="listbox"><div id="t" role="option">Inter</div></div>'],
+    ['<div role="alertdialog"><button id="t">Cancel</button></div>'],
+  ])("is true in the panels and pop-ups: %s", (html) => {
+    expect(arrowKeysBelongToControls(inside(html, "#t"))).toBe(true);
+  });
+
+  it.each([
+    ['<main id="poster-canvas" tabindex="-1"><div id="t"></div></main>'],
+    ['<aside id="layers"><button id="t" data-layer-id="a">Text</button></aside>'],
+    ['<nav aria-label="Add element"><button id="t">Add text</button></nav>'],
+  ])("is false on the canvas, layers list and tool rail: %s", (html) => {
+    expect(arrowKeysBelongToControls(inside(html, "#t"))).toBe(false);
+  });
+
+  it("is false when nothing is focused", () => {
+    expect(arrowKeysBelongToControls(document.body)).toBe(false);
+    expect(arrowKeysBelongToControls(null)).toBe(false);
   });
 });

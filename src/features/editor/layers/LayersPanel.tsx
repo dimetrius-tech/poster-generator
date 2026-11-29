@@ -14,8 +14,10 @@ export function LayersPanel() {
 
   return (
     <aside
+      id="layers"
+      tabIndex={-1}
       aria-labelledby="layers-heading"
-      className="hidden w-56 shrink-0 flex-col border-r lg:flex"
+      className="hidden w-56 shrink-0 flex-col border-r outline-none lg:flex"
     >
       <h2
         id="layers-heading"

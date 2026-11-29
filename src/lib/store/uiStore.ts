@@ -21,8 +21,14 @@ type UiState = {
   saveStatus: SaveStatus;
   /** A short message shown over the canvas (e.g. a rejected image drop), or null. */
   notice: string | null;
+  /**
+   * Set when a PDF export was blocked: the panel then lists what to fix, live, until it's
+   * closed. `missingAssets` are image ids found missing from storage at that moment.
+   */
+  exportCheck: { missingAssets: string[] } | null;
   toggleSnap: () => void;
   setNotice: (notice: string | null) => void;
+  setExportCheck: (check: { missingAssets: string[] } | null) => void;
   setSaveStatus: (status: SaveStatus) => void;
   setGuides: (guides: Guide[], spacing?: SpacingMarker[]) => void;
 };
@@ -37,9 +43,11 @@ export const useUiStore = create<UiState>()((set, get) => ({
   guides: [],
   spacing: [],
   notice: null,
+  exportCheck: null,
   saveStatus: "idle",
   toggleSnap: () => set((s) => ({ snapEnabled: !s.snapEnabled })),
   setNotice: (notice) => set({ notice }),
+  setExportCheck: (exportCheck) => set({ exportCheck }),
   setSaveStatus: (saveStatus) => set({ saveStatus }),
   // Skip identical updates: this runs on every drag frame.
   setGuides: (guides, spacing = []) => {

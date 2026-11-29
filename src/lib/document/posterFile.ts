@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { blobToDataUrl, dataUrlToBlob } from "@/lib/images/dataUrl";
 
+import { fileSlug } from "./fileSlug";
 import { assetIdsOf, remapAssetIds } from "./assetIds";
 import { DocumentParseError, parseDocument } from "./migrations";
 import type { PosterDocument } from "./schema";
@@ -111,15 +112,7 @@ export function parsePosterFile(text: string): ParsedPosterFile {
   return { document: remapAssetIds(document, kept), assets };
 }
 
-/** A safe file name for a poster, e.g. "Summer sale!" → "summer-sale.poster.json". */
+/** File name for a poster, e.g. "Summer sale!" → "summer-sale.poster.json". */
 export function posterFileName(name: string): string {
-  const slug = name
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "") // accents: "Café" → "Cafe"
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60)
-    .replace(/-+$/, "");
-  return `${slug || "poster"}${POSTER_FILE_EXTENSION}`;
+  return `${fileSlug(name)}${POSTER_FILE_EXTENSION}`;
 }

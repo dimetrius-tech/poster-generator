@@ -13,7 +13,7 @@ export function CanvasNotice() {
   return (
     <div
       role="alert"
-      className="absolute top-3 left-1/2 z-10 flex max-w-md -translate-x-1/2 items-start gap-2 rounded-lg border bg-background px-3 py-2 text-sm shadow-md"
+      className="flex max-w-md items-start gap-2 rounded-lg border bg-background px-3 py-2 text-sm shadow-md"
     >
       <p>{notice}</p>
       <Button variant="ghost" size="icon-xs" aria-label="Dismiss" onClick={() => setNotice(null)}>

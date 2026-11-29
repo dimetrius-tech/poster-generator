@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
+import { DownloadPdfButton } from "@/features/pdf/DownloadPdfButton";
+import { ExportProblemsPanel } from "@/features/pdf/ExportProblemsPanel";
 import { fitZoom, zoomIn, zoomOut } from "@/lib/document/zoom";
 import { useEditorStore } from "@/lib/store/editorStore";
 
@@ -61,6 +63,7 @@ export function EditorWorkspace() {
             onZoomOut={() => setManualZoom(zoomOut(zoom))}
             onFit={() => setManualZoom(null)}
           />
+          <DownloadPdfButton />
         </div>
       </header>
 
@@ -72,7 +75,11 @@ export function EditorWorkspace() {
           className="relative min-w-0 flex-1 overflow-auto bg-muted"
           aria-label="Poster canvas"
         >
-          <CanvasNotice />
+          {/* Messages over the canvas, stacked so they never cover each other. */}
+          <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex flex-col items-center gap-2 px-3 *:pointer-events-auto">
+            <CanvasNotice />
+            <ExportProblemsPanel />
+          </div>
           <CanvasErrorBoundary>
             {viewport && <Canvas viewport={viewport} zoom={zoom} />}
           </CanvasErrorBoundary>

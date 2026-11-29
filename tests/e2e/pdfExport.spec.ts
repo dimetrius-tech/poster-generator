@@ -77,11 +77,8 @@ test("an unfinished poster can't be exported until it's fixed", async ({ page })
 
   // The list follows the edits, and closes when nothing is left.
   await update(page, qr, { value: "https://example.com" });
-  await expect(panel.getByRole("listitem")).toHaveCount(2); // QR: not in PDFs yet (next step)
-  await page.evaluate(
-    (ids) => ids.forEach((id) => window.__editor!.store.getState().deleteElement(id)),
-    [image, qr],
-  );
+  await expect(panel.getByRole("listitem")).toHaveText([/Image placeholder: no image yet/]);
+  await page.evaluate((id) => window.__editor!.store.getState().deleteElement(id), image);
   await expect(panel).toHaveCount(0);
   expect(downloaded).toBe(false);
 

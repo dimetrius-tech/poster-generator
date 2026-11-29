@@ -32,6 +32,11 @@ function loadImage(assetId: string): Promise<HTMLImageElement | null> {
   return pending;
 }
 
+/** Resolves once every image requested so far has loaded (or failed). For tests. */
+export async function imagesLoaded(): Promise<void> {
+  await Promise.all(cache.values());
+}
+
 /** Loads a stored image for drawing on the canvas. Never throws: a lost asset is "missing". */
 export function useAssetImage(assetId: string | null): AssetImage | null {
   const [state, setState] = useState<{ id: string; result: AssetImage } | null>(null);

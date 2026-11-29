@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import type { PosterDocument } from "@/lib/document/schema";
 
-import { storedAsset } from "./helpers";
+import { storedAsset, withFileChooser } from "./helpers";
 
 const editorDocument = (page: Page) =>
   page.evaluate(() => window.__editor!.store.getState().document);
@@ -64,9 +64,10 @@ test("a poster file can be opened from the editor's File menu", async ({ page })
   const fashionId = (await editorDocument(page)).id;
   // The menu item opens a file picker; Playwright answers it.
   await page.getByRole("button", { name: "File" }).click();
-  const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("menuitem", { name: "Open poster file…" }).click();
-  await (await chooser).setFiles(filePath);
+  const chooser = await withFileChooser(page, () =>
+    page.getByRole("menuitem", { name: "Open poster file…" }).click(),
+  );
+  await chooser.setFiles(filePath);
 
   // A new draft opens (with a full page load), replacing the fashion poster on screen.
   await page.waitForURL((url) => {

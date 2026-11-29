@@ -6,15 +6,8 @@
   command = "pnpm build"
   publish = ".next"
 
-# Basic security headers for every page. The app needs no framing by other sites.
-[[headers]]
-  for = "/*"
-  [headers.values]
-    X-Content-Type-Options = "nosniff"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
-    Content-Security-Policy = "frame-ancestors 'none'"
-    X-Frame-Options = "DENY"
+# Security headers are set in next.config.ts (Netlify's header rules here only reach
+# static files, not the pages Next.js renders).
 
 # Fonts and template images rarely change; let browsers keep them for a week.
 [[headers]]

@@ -3,7 +3,14 @@ import path from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { addElement, centerOf, getElement, openEditor, storedAsset } from "./helpers";
+import {
+  addElement,
+  centerOf,
+  getElement,
+  openEditor,
+  storedAsset,
+  withFileChooser,
+} from "./helpers";
 
 const fixture = (name: string) => path.join(__dirname, "fixtures", name);
 
@@ -73,9 +80,8 @@ test("double-clicking a placeholder opens the file picker", async ({ page }) => 
   const image = await addElement(page, "image");
   await page.keyboard.press("Escape");
   const c = await centerOf(page, image.id);
-  const chooser = page.waitForEvent("filechooser");
-  await page.mouse.dblclick(c.x, c.y);
-  await (await chooser).setFiles(fixture("circle-400x200.png"));
+  const chooser = await withFileChooser(page, () => page.mouse.dblclick(c.x, c.y));
+  await chooser.setFiles(fixture("circle-400x200.png"));
   await expect
     .poll(async () => ((await getElement(page, image.id)) as { assetId: string | null }).assetId)
     .toBeTruthy();

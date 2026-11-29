@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type FileChooser, type Page } from "@playwright/test";
 
 import type { PosterElement } from "@/lib/document/schema";
 
@@ -80,3 +80,25 @@ export const storedAsset = (page: Page, id: string) =>
       }),
     id,
   );
+
+/**
+ * Waits for the file picker that `action` opens. Playwright starts intercepting file
+ * pickers only after it has told the browser to, asynchronously; if the picker opens
+ * first (a fast action on a slow machine), the event is missed and the test times out.
+ * The round trip after subscribing travels on the same ordered connection to the page,
+ * so once it returns, interception is on.
+ */
+export async function withFileChooser(
+  page: Page,
+  action: () => Promise<void>,
+): Promise<FileChooser> {
+  const chooser = page.waitForEvent("filechooser");
+  try {
+    await page.evaluate(() => undefined);
+    await action();
+  } catch (error) {
+    chooser.catch(() => undefined); // the real error is `error`, not this wait's timeout
+    throw error;
+  }
+  return chooser;
+}

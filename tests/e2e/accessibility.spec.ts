@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { addElement, centerOf, openEditor } from "./helpers";
+import { addElement, centerOf, getElement, openEditor } from "./helpers";
 
 // Automated WCAG 2.1 A/AA checks (plus axe's best practices) on every view. axe can't
 // judge everything (e.g. whether a label makes sense), but it catches contrast, names,
@@ -184,6 +184,36 @@ test.describe("keyboard", () => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press("Delete");
     await expect(page.getByRole("main", { name: "Poster canvas" })).toBeFocused();
+  });
+
+  test("arrow keys only move the element outside the panels and header", async ({ page }) => {
+    await openEditor(page);
+    const text = await addElement(page, "text");
+    const pos = async () => {
+      const el = await getElement(page, text.id);
+      return `${el.x},${el.y}`;
+    };
+
+    // Right after clicking "Add text" (focus on the tool rail): arrows move it.
+    const start = await pos();
+    await page.keyboard.press("ArrowDown");
+    expect(await pos()).not.toBe(start);
+
+    // In the properties panel (a toggle group, which uses the arrows itself) and the
+    // header: the element stays put.
+    const moved = await pos();
+    await page.locator("#prop-font-weight").getByRole("button").first().focus();
+    for (const key of ["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"]) {
+      await page.keyboard.press(key);
+    }
+    await page.getByRole("button", { name: "Zoom in" }).focus();
+    await page.keyboard.press("ArrowDown");
+    expect(await pos()).toBe(moved);
+
+    // On its layer row: arrows move it again.
+    await page.getByRole("button", { name: /^Text: / }).focus();
+    await page.keyboard.press("ArrowRight");
+    expect(await pos()).not.toBe(moved);
   });
 
   test("the canvas tells screen reader users how to work with it", async ({ page }) => {

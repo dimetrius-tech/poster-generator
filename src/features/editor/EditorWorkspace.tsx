@@ -45,11 +45,16 @@ export function EditorWorkspace() {
   useAutosave();
 
   // Arriving from the start screen, the focused template card or link is gone, and the
-  // browser would continue Tab from where it was, mid-page. Start at the top instead,
-  // so the first Tab reaches the skip links.
+  // browser would continue Tab from where it was, mid-page. Focusing the top for a
+  // moment moves Tab's starting point there, so the first Tab reaches the skip links;
+  // blurring right away leaves nothing focused (a focused, unnamed container can make
+  // some screen readers read out the whole editor).
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (document.activeElement === document.body) rootRef.current?.focus({ preventScroll: true });
+    const root = rootRef.current;
+    if (!root || document.activeElement !== document.body) return;
+    root.focus({ preventScroll: true });
+    root.blur();
   }, []);
 
   return (

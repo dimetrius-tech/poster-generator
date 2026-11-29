@@ -78,3 +78,16 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   }
   return false;
 }
+
+/**
+ * Places where the arrow keys belong to the controls, not to the poster: the properties
+ * panel and header (toggle groups, selects and buttons use them to move focus) and
+ * pop-ups (menus, lists, dialogs). Elsewhere (the canvas, the layers list, the tool
+ * rail) the arrow keys move the selected element.
+ */
+const ARROW_KEY_OWNERS =
+  '#properties, header, [role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"]';
+
+export function arrowKeysBelongToControls(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(ARROW_KEY_OWNERS) !== null;
+}

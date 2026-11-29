@@ -121,3 +121,34 @@ test("the same template can be used again after coming back", async ({ page }) =
   const second = await shown(page);
   expect(second.id).not.toBe(first.id); // a new poster, not the old one
 });
+
+test("a message about one poster doesn't follow you to the next", async ({ page }) => {
+  await page.goto("/");
+  await useTemplate(page, "Electronics deal");
+  await page.evaluate(() => {
+    const ui = window.__editor!.ui.getState();
+    ui.setNotice("Message about the first poster");
+    ui.setExportCheck({ missingAssets: ["missing"] });
+  });
+  await backToStart(page);
+  await useTemplate(page, "Café drink special");
+  await page.waitForFunction(() => window.__editor !== undefined);
+  await expect(page.getByText("Message about the first poster")).toBeHidden();
+  expect(await page.evaluate(() => window.__editor!.ui.getState().exportCheck)).toBeNull();
+});
+
+test("an import error on the start screen is gone after a trip to the editor", async ({ page }) => {
+  await page.goto("/");
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Import poster file" }).click();
+  await (
+    await chooser
+  ).setFiles({ name: "bad.poster.json", mimeType: "application/json", buffer: Buffer.from("x") });
+  const error = page.getByRole("alert").filter({ hasText: "poster file" });
+  await expect(error).toBeVisible();
+
+  await page.getByRole("link", { name: "Blank poster" }).click();
+  await page.waitForFunction(() => window.__editor !== undefined);
+  await backToStart(page);
+  await expect(error).toBeHidden();
+});

@@ -18,6 +18,10 @@ export type Session = { status: "ready" } | { status: "not-found"; message: stri
  */
 export function openSession(id: string | null): Session {
   const ui = useUiStore.getState();
+  // The UI store outlives the editor: messages about the previous poster must go.
+  ui.setNotice(null);
+  ui.setExportCheck(null);
+  ui.setGuides([]);
 
   if (!id) {
     loadDocument(createDocument());

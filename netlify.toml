@@ -1,0 +1,28 @@
+# Netlify builds and serves the app. Next.js is detected automatically and runs on
+# Netlify's Next.js runtime (OpenNext), so no adapter package is needed. The Node.js
+# version comes from .nvmrc, and pnpm from "packageManager" in package.json.
+
+[build]
+  command = "pnpm build"
+  publish = ".next"
+
+# Basic security headers for every page. The app needs no framing by other sites.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy = "frame-ancestors 'none'"
+    X-Frame-Options = "DENY"
+
+# Fonts and template images rarely change; let browsers keep them for a week.
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/templates/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

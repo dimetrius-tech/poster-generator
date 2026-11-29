@@ -82,6 +82,8 @@ export function useAutosave() {
 /** Adds `?draft=<id>` to the address without a navigation, so a reload reopens the draft. */
 function rememberDraftInUrl(id: string) {
   const url = new URL(window.location.href);
+  // The final save runs while leaving, when the address may already be another page's.
+  if (url.pathname !== "/editor") return;
   if (url.searchParams.get("draft") === id) return;
   url.searchParams.set("draft", id);
   window.history.replaceState(window.history.state, "", url);

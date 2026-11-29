@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { beginGesture, endGesture } from "@/lib/store/history";
 
 import { FieldRow } from "./FieldRow";
+import { useFinishOnHide } from "./useFinishOnHide";
 
 type NumberFieldProps = {
   id: string;
@@ -60,6 +61,16 @@ export function NumberField({
     return format(next);
   };
 
+  /** Done editing (blur): commit the draft unless Escape cancelled it. */
+  const finish = () => {
+    if (draft !== null && !cancelled.current) commit(draft);
+    cancelled.current = false;
+    setDraft(null);
+    endGesture();
+  };
+  const inputRef = useRef<HTMLInputElement>(null);
+  useFinishOnHide(inputRef, finish);
+
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       setDraft(commit(shown));
@@ -82,6 +93,7 @@ export function NumberField({
     <FieldRow id={id} label={label}>
       <div className="relative">
         <Input
+          ref={inputRef}
           id={id}
           inputMode="decimal"
           autoComplete="off"
@@ -94,12 +106,7 @@ export function NumberField({
             beginGesture("field");
             e.currentTarget.select();
           }}
-          onBlur={() => {
-            if (draft !== null && !cancelled.current) commit(draft);
-            cancelled.current = false;
-            setDraft(null);
-            endGesture();
-          }}
+          onBlur={finish}
           onKeyDown={onKeyDown}
         />
         {unit && (

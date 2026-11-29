@@ -62,3 +62,21 @@ export const update = (page: Page, id: string, patch: Record<string, unknown>) =
     id,
     patch,
   ] as const);
+
+/** Reads an asset record straight from IndexedDB (the store idb-keyval creates). */
+export const storedAsset = (page: Page, id: string) =>
+  page.evaluate(
+    (id) =>
+      new Promise<{ type: string; width: number; height: number } | null>((resolve, reject) => {
+        const open = indexedDB.open("poster-generator");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const get = open.result.transaction("assets").objectStore("assets").get(id);
+          get.onsuccess = () => {
+            const a = get.result as { type: string; width: number; height: number } | undefined;
+            resolve(a ? { type: a.type, width: a.width, height: a.height } : null);
+          };
+        };
+      }),
+    id,
+  );

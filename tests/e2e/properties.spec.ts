@@ -106,6 +106,20 @@ test("price: amount, currency and number format", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Price: 1.299,50 $" })).toBeVisible();
 });
 
+test("price: strikethrough for an old price, with undo", async ({ page }) => {
+  const price = await addElement(page, "price");
+  const toggle = page.getByRole("button", { name: "Strikethrough" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => getElement(page, price.id)).toMatchObject({ strikethrough: true });
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(() => getElement(page, price.id)).toMatchObject({ strikethrough: false });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+});
+
 test("colors can be typed as hex", async ({ page }) => {
   const shape = await addElement(page, "shape");
   const fill = page.getByLabel("Fill", { exact: true });

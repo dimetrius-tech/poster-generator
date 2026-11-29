@@ -9,7 +9,7 @@ import { getPageDimensions } from "./pageSizes";
  * around the element's top-left corner (x, y), which matches Konva's default origin.
  */
 
-export const DOCUMENT_VERSION = 1;
+export const DOCUMENT_VERSION = 2;
 
 const hexColor = z.string().regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/, {
   message: "Expected a hex color like #1a2b3c",
@@ -70,6 +70,8 @@ export const priceElementSchema = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/),
   /** BCP 47 locale used for number formatting, e.g. "de-DE". */
   locale: z.string().min(2),
+  /** Draws a line through the number, for an "old price" next to the new one. Added in v2. */
+  strikethrough: z.boolean(),
   ...textStyleShape,
 });
 

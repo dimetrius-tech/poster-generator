@@ -26,6 +26,7 @@ export function PriceNode({ element }: { element: PriceElement }) {
         fontSize={element.fontSize}
         lineHeight={element.lineHeight}
         fill={element.fill}
+        textDecoration={element.strikethrough ? "line-through" : ""}
         wrap="none"
       />
     </Group>

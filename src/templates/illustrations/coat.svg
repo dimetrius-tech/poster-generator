@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800">
+  <!-- A belted wool coat on a hanger, flat style, drawn for the "Fashion new collection" template. -->
+  <path d="M300 70 V48 a22 22 0 1 1 22 -22" fill="none" stroke="#57534e" stroke-width="8" stroke-linecap="round"/>
+  <path d="M300 70 L130 150 H470 Z" fill="none" stroke="#57534e" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M170 150 L96 196 L62 590 L128 600 L160 340 Z" fill="#a8744a"/>
+  <path d="M430 150 L504 196 L538 590 L472 600 L440 340 Z" fill="#a8744a"/>
+  <path d="M214 120 L160 150 L124 430 L140 740 H460 L476 430 L440 150 L386 120 Z" fill="#c08a5b"/>
+  <path d="M300 150 L386 120 L440 150 L476 430 L460 740 H300 Z" fill="#b57f51"/>
+  <path d="M214 120 Q300 168 386 120 L360 116 Q300 150 240 116 Z" fill="#8a5a35"/>
+  <path d="M240 116 L300 290 L262 350 L196 140 Z" fill="#d39c6b"/>
+  <path d="M360 116 L300 290 L338 350 L404 140 Z" fill="#a06b40"/>
+  <path d="M300 290 V740" stroke="#8a5a35" stroke-width="4"/>
+  <rect x="126" y="452" width="348" height="38" fill="#8a5a35"/>
+  <rect x="272" y="446" width="56" height="50" rx="6" fill="none" stroke="#3b2a1e" stroke-width="8"/>
+  <g fill="#3b2a1e">
+    <circle cx="256" cy="390" r="10"/><circle cx="344" cy="390" r="10"/>
+    <circle cx="256" cy="560" r="10"/><circle cx="344" cy="560" r="10"/>
+    <circle cx="256" cy="640" r="10"/><circle cx="344" cy="640" r="10"/>
+  </g>
+  <path d="M164 560 H236 M364 560 H436" stroke="#8a5a35" stroke-width="5" stroke-linecap="round"/>
+</svg>

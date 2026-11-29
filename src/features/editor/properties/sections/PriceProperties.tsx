@@ -1,11 +1,14 @@
 "use client";
 
+import { StrikethroughIcon } from "lucide-react";
+
 import { CURRENCIES, priceFormatOptions } from "@/lib/document/priceFormats";
 import type { PriceElement } from "@/lib/document/schema";
 import { useEditorStore } from "@/lib/store/editorStore";
 
 import { NumberField } from "../fields/NumberField";
 import { SelectField } from "../fields/SelectField";
+import { ToggleField } from "../fields/ToggleField";
 import { PanelSection } from "../PanelSection";
 import { PRIMARY_FIELD_ID } from "../primaryField";
 import { TypographyFields } from "./TypographyFields";
@@ -45,6 +48,14 @@ export function PriceProperties({ element }: { element: PriceElement }) {
         value={element.locale}
         options={formatOptions}
         onChange={(locale) => updateElement(element.id, { locale })}
+      />
+      <ToggleField
+        id="prop-strikethrough"
+        label="Strikethrough"
+        text="Old price"
+        icon={StrikethroughIcon}
+        pressed={element.strikethrough}
+        onChange={(strikethrough) => updateElement(element.id, { strikethrough })}
       />
       {/* The box hugs the number, so alignment and line height don't apply. */}
       <TypographyFields element={element} showAlign={false} showLineHeight={false} />

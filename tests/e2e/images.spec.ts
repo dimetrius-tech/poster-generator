@@ -3,27 +3,9 @@ import path from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { addElement, centerOf, getElement, openEditor } from "./helpers";
+import { addElement, centerOf, getElement, openEditor, storedAsset } from "./helpers";
 
 const fixture = (name: string) => path.join(__dirname, "fixtures", name);
-
-/** Reads an asset record straight from IndexedDB (the store idb-keyval creates). */
-const storedAsset = (page: Page, id: string) =>
-  page.evaluate(
-    (id) =>
-      new Promise<{ type: string; width: number; height: number } | null>((resolve, reject) => {
-        const open = indexedDB.open("poster-generator");
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const get = open.result.transaction("assets").objectStore("assets").get(id);
-          get.onsuccess = () => {
-            const a = get.result as { type: string; width: number; height: number } | undefined;
-            resolve(a ? { type: a.type, width: a.width, height: a.height } : null);
-          };
-        };
-      }),
-    id,
-  );
 
 /** True once the canvas shows non-placeholder colour at the element's centre. */
 async function drawsImage(page: Page, id: string) {

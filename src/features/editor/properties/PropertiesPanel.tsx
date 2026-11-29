@@ -14,7 +14,7 @@ export function PropertiesPanel() {
   return (
     <aside
       aria-labelledby="properties-heading"
-      className="flex w-72 shrink-0 flex-col overflow-y-auto border-l"
+      className="hidden w-72 shrink-0 flex-col overflow-y-auto border-l md:flex"
     >
       <h2
         id="properties-heading"

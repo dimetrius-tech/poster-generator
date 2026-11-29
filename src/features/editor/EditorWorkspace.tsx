@@ -11,6 +11,7 @@ import { useEditorStore } from "@/lib/store/editorStore";
 import { Canvas, CANVAS_PADDING } from "./Canvas";
 import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
 import { CanvasNotice } from "./CanvasNotice";
+import { FileMenu } from "./FileMenu";
 import { HistoryControls } from "./HistoryControls";
 import { SaveStatus } from "./SaveStatus";
 import { useAutosave } from "./useAutosave";
@@ -51,6 +52,7 @@ export function EditorWorkspace() {
         </div>
         <SaveStatus />
         <div className="ml-auto flex items-center gap-2">
+          <FileMenu />
           <SnapToggle />
           <ZoomControls
             zoom={zoom}

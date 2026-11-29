@@ -15,11 +15,10 @@ export function setCanvasStage(stage: Konva.Stage | null) {
 const THUMBNAIL_WIDTH = 320;
 
 /**
- * A small PNG of the page only: without the grey surroundings, selection handles or
- * snap guides. Synchronous on purpose: it's also called while the editor is closing,
- * when the canvas is about to be destroyed. Returns null if the canvas isn't there.
+ * The page only (no surroundings, handles or guides) as a PNG data URL, `width` pixels
+ * wide. Konva draws it afresh at that size, so it's sharp at any width.
  */
-export function captureThumbnail(): Blob | null {
+export function capturePage(width: number): string | null {
   const stage = current;
   const page = stage?.findOne(".page");
   if (!stage || !page) return null;
@@ -28,15 +27,20 @@ export function captureThumbnail(): Blob | null {
   const hidden = stage.find(".selection-transformer").filter((node) => node.visible());
   hidden.forEach((node) => node.visible(false));
   try {
-    const dataUrl = stage.toDataURL({
-      ...rect,
-      pixelRatio: THUMBNAIL_WIDTH / rect.width,
-      mimeType: "image/png",
-    });
-    return dataUrlToBlob(dataUrl);
+    return stage.toDataURL({ ...rect, pixelRatio: width / rect.width, mimeType: "image/png" });
   } catch {
     return null;
   } finally {
     hidden.forEach((node) => node.visible(true));
   }
+}
+
+/**
+ * A small PNG of the page only: without the grey surroundings, selection handles or
+ * snap guides. Synchronous on purpose: it's also called while the editor is closing,
+ * when the canvas is about to be destroyed. Returns null if the canvas isn't there.
+ */
+export function captureThumbnail(): Blob | null {
+  const dataUrl = capturePage(THUMBNAIL_WIDTH);
+  return dataUrl ? dataUrlToBlob(dataUrl) : null;
 }

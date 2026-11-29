@@ -2,14 +2,17 @@ import Konva from "konva";
 import { describe, expect, it } from "vitest";
 
 import { createElement } from "@/lib/document/factories";
+import { fitImage } from "@/lib/images/imageFit";
 
 import {
   clampRadius,
+  imagePlacement,
   pdfBox,
   placePoint,
   printableElements,
   strikeLine,
   textOffsetY,
+  wordRuns,
 } from "./layout";
 
 const page = { width: 595.28, height: 841.89 };
@@ -109,5 +112,44 @@ describe("strikeLine", () => {
     expect(line.height).toBeCloseTo(2);
     expect(line.top + line.height / 2).toBeCloseTo(baseline - 8, 6);
     expect(line).toMatchObject({ left: 0, width: 120 });
+  });
+});
+
+describe("imagePlacement", () => {
+  const natural = { width: 400, height: 200 }; // 2:1 photo
+
+  it("uses the fit rectangle as is for contain", () => {
+    const fit = fitImage({ width: 100, height: 100 }, natural, "contain");
+    expect(imagePlacement(fit, natural)).toEqual({ left: 0, top: 25, width: 100, height: 50 });
+  });
+
+  it("draws the whole image larger and shifted for cover, so the box shows the crop", () => {
+    const fit = fitImage({ width: 100, height: 100 }, natural, "cover");
+    // The crop is the middle 200 × 200 px; scaled to 100 pt it becomes 0.5 pt/px.
+    expect(imagePlacement(fit, natural)).toEqual({ left: -50, top: 0, width: 200, height: 100 });
+  });
+
+  it("maps the crop's corners onto the box's corners", () => {
+    const box = { width: 120, height: 300 };
+    const fit = fitImage(box, natural, "cover");
+    const place = imagePlacement(fit, natural);
+    const scale = place.width / natural.width;
+    expect(place.left + fit.crop.x * scale).toBeCloseTo(0);
+    expect(place.top + fit.crop.y * scale).toBeCloseTo(0);
+    expect(place.left + (fit.crop.x + fit.crop.width) * scale).toBeCloseTo(box.width);
+    expect(place.top + (fit.crop.y + fit.crop.height) * scale).toBeCloseTo(box.height);
+  });
+});
+
+describe("wordRuns", () => {
+  it("splits text into words and the spaces between them, losing nothing", () => {
+    const text = "Wavy  Wool • 89.90\nnew line ";
+    const runs = wordRuns(text);
+    expect(runs).toEqual(["Wavy", "  ", "Wool", " ", "•", " ", "89.90\nnew", " ", "line", " "]);
+    expect(runs.join("")).toBe(text);
+  });
+
+  it("returns nothing for empty text", () => {
+    expect(wordRuns("")).toEqual([]);
   });
 });

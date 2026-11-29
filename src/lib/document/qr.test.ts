@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getQrMatrix, type QrMatrix } from "./qr";
+import { getQrMatrix, QR_QUIET_ZONE, qrLayout, qrRuns, type QrMatrix } from "./qr";
 
 function matrixOf(value: string): QrMatrix {
   const result = getQrMatrix(value);
@@ -30,5 +30,44 @@ describe("getQrMatrix", () => {
   it("reports empty and oversized values instead of throwing", () => {
     expect(getQrMatrix("")).toEqual({ ok: false, reason: "empty" });
     expect(getQrMatrix("x".repeat(3000))).toEqual({ ok: false, reason: "too-long" });
+  });
+});
+
+describe("qrLayout", () => {
+  const matrix = matrixOf("https://example.com"); // 25 modules + 2 × 2 quiet zone = 29
+
+  it("fills a square box, leaving the quiet zone around the code", () => {
+    const layout = qrLayout({ width: 116, height: 116 }, matrix);
+    expect(layout.moduleSize).toBeCloseTo(116 / (matrix.size + 2 * QR_QUIET_ZONE));
+    expect(layout.offsetX).toBeCloseTo(QR_QUIET_ZONE * layout.moduleSize);
+    expect(layout.offsetY).toBeCloseTo(layout.offsetX);
+  });
+
+  it("keeps modules square and centres the code in a wide box", () => {
+    const layout = qrLayout({ width: 200, height: 116 }, matrix);
+    expect(layout.moduleSize).toBeCloseTo(116 / (matrix.size + 2 * QR_QUIET_ZONE));
+    expect(layout.offsetX).toBeCloseTo(42 + QR_QUIET_ZONE * layout.moduleSize);
+  });
+});
+
+describe("qrRuns", () => {
+  it("covers exactly the dark modules, merging neighbours in a row", () => {
+    const matrix = matrixOf("https://example.com/menu");
+    const runs = qrRuns(matrix);
+    const covered = new Set(
+      runs.flatMap((r) => Array.from({ length: r.length }, (_, i) => `${r.row},${r.col + i}`)),
+    );
+    for (let row = 0; row < matrix.size; row++) {
+      for (let col = 0; col < matrix.size; col++) {
+        expect(covered.has(`${row},${col}`)).toBe(matrix.isDark(row, col));
+      }
+    }
+    // The 7-module top edge of the top-left finder pattern is a single run.
+    expect(runs[0]).toEqual({ row: 0, col: 0, length: 7 });
+  });
+
+  it("handles a run that reaches the last column", () => {
+    const matrix: QrMatrix = { size: 3, isDark: (row, col) => row === 1 && col > 0 };
+    expect(qrRuns(matrix)).toEqual([{ row: 1, col: 1, length: 2 }]);
   });
 });

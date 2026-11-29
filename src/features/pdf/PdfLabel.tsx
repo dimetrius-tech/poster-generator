@@ -3,6 +3,7 @@ import { Text, View } from "@react-pdf/renderer";
 import type { LabelElement } from "@/lib/document/schema";
 
 import { clampRadius, pdfBox, pdfFontWeight, textOffsetY } from "./layout";
+import { PdfRuns } from "./PdfRuns";
 
 /** Text on a rounded background with padding, like LabelNode. */
 export function PdfLabel({ element }: { element: LabelElement }) {
@@ -34,7 +35,7 @@ export function PdfLabel({ element }: { element: LabelElement }) {
           lineHeight: element.lineHeight,
         }}
       >
-        {element.text}
+        <PdfRuns text={element.text} />
       </Text>
     </View>
   );

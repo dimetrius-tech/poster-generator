@@ -1,0 +1,28 @@
+diff --git a/dist/browser/shapers/DefaultShaper.js b/dist/browser/shapers/DefaultShaper.js
+index e9f028c7b1e43bd62c10f3b7b0e60b84ccbd8fa7..b831e1e2bf195248cc30f32b23bb6ee601ceafc1 100644
+--- a/dist/browser/shapers/DefaultShaper.js
++++ b/dist/browser/shapers/DefaultShaper.js	
+@@ -323,6 +323,9 @@ var OTProcessor = class {
+ 			if (!feature) continue;
+ 			for (let lookupIndex of feature.lookupListIndexes) {
+ 				if (exclude && exclude.indexOf(lookupIndex) !== -1) continue;
++				// Apply each lookup once, like HarfBuzz: some fonts (e.g. Inter) list a lookup
++				// twice in one feature, which would double its kerning.
++				if (lookups.some((l) => l.index === lookupIndex)) continue;
+ 				lookups.push({
+ 					feature: tag,
+ 					index: lookupIndex,
+diff --git a/dist/node/shapers/DefaultShaper.js b/dist/node/shapers/DefaultShaper.js
+index e9f028c7b1e43bd62c10f3b7b0e60b84ccbd8fa7..b831e1e2bf195248cc30f32b23bb6ee601ceafc1 100644
+--- a/dist/node/shapers/DefaultShaper.js
++++ b/dist/node/shapers/DefaultShaper.js	
+@@ -323,6 +323,9 @@ var OTProcessor = class {
+ 			if (!feature) continue;
+ 			for (let lookupIndex of feature.lookupListIndexes) {
+ 				if (exclude && exclude.indexOf(lookupIndex) !== -1) continue;
++				// Apply each lookup once, like HarfBuzz: some fonts (e.g. Inter) list a lookup
++				// twice in one feature, which would double its kerning.
++				if (lookups.some((l) => l.index === lookupIndex)) continue;
+ 				lookups.push({
+ 					feature: tag,
+ 					index: lookupIndex,

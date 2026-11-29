@@ -4,6 +4,7 @@ import { formatPrice } from "@/lib/document/formatPrice";
 import type { PriceElement } from "@/lib/document/schema";
 
 import { NO_WRAP_SLACK, pdfBox, pdfFontWeight, strikeLine, textOffsetY } from "./layout";
+import { PdfRuns } from "./PdfRuns";
 
 /** The formatted price on one line, like PriceNode, optionally struck through. */
 export function PdfPrice({ element }: { element: PriceElement }) {
@@ -20,7 +21,7 @@ export function PdfPrice({ element }: { element: PriceElement }) {
           lineHeight: element.lineHeight,
         }}
       >
-        {formatPrice(element.amount, element.currency, element.locale)}
+        <PdfRuns text={formatPrice(element.amount, element.currency, element.locale)} />
       </Text>
       {element.strikethrough && (
         <View

@@ -12,6 +12,13 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "on-first-retry",
+    launchOptions: {
+      // Linux Chrome without a fontconfig setup (as on CI) uses full hinting, which snaps
+      // each glyph to whole pixels; text then drifts along a line and the PDF-vs-canvas
+      // test sees it. Without hinting, glyphs are placed precisely, as on macOS, Windows
+      // and typical Linux desktops. No effect on macOS.
+      args: ["--font-render-hinting=none"],
+    },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   // Test the production build, which is what users get.

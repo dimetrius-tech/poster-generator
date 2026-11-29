@@ -3,6 +3,9 @@ import type Konva from "konva";
 import { useEditorStore } from "@/lib/store/editorStore";
 import { useUiStore } from "@/lib/store/uiStore";
 
+import { capturePage } from "./canvasStage";
+import { imagesLoaded } from "./elements/useAssetImage";
+
 /**
  * Konva draws to a <canvas>, so end-to-end tests can't find elements in the DOM.
  * When the app is built with NEXT_PUBLIC_E2E=1 (only the Playwright build), we expose
@@ -19,6 +22,10 @@ export type EditorTestHooks = {
   getPageRect: () => { x: number; y: number; width: number; height: number } | null;
   /** Centre of a Transformer handle, e.g. "bottom-right" or "rotater", in page coordinates. */
   getHandlePosition: (name: string) => { x: number; y: number } | null;
+  /** Resolves when every image on the canvas has loaded and been drawn. */
+  canvasSettled: () => Promise<void>;
+  /** The page drawn by Konva as a PNG data URL, `width` pixels wide. */
+  capturePage: (width: number) => string | null;
 };
 
 declare global {
@@ -49,6 +56,16 @@ export function exposeTestHooks(stage: Konva.Stage | null): (() => void) | undef
       if (!node) return null;
       const rect = node.getClientRect({ skipShadow: true });
       return { ...toPage(rect.x, rect.y), width: rect.width, height: rect.height };
+    },
+    capturePage,
+    canvasSettled: async () => {
+      const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      // Two frames: React renders the loaded images, then Konva draws them.
+      await frame();
+      await imagesLoaded();
+      await frame();
+      await frame();
+      stage.draw();
     },
     getHandlePosition: (name) => {
       const transformer = stage.findOne<Konva.Transformer>(".selection-transformer");

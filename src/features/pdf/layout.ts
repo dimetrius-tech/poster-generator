@@ -1,5 +1,6 @@
 import type { PosterElement } from "@/lib/document/schema";
 import { DEFAULT_FONT_FAMILY, FONT_METRICS } from "@/lib/fonts/registry";
+import type { ImageFit, Size } from "@/lib/images/imageFit";
 
 /**
  * Pure mapping from document elements to react-pdf layout. Kept free of react-pdf
@@ -97,4 +98,30 @@ export function strikeLine(el: {
     width: el.width,
     height: thickness,
   };
+}
+
+/**
+ * Where to draw the whole image so that the box (which clips it) shows exactly the
+ * part `fitImage` chose. react-pdf can't crop an image, so for "cover" the full image
+ * is drawn larger than the box and shifted; for "contain" this is just the fit
+ * rectangle. Relative to the box's top-left corner.
+ */
+export function imagePlacement(fit: ImageFit, natural: Size) {
+  const scale = fit.width / fit.crop.width;
+  return {
+    left: fit.x - fit.crop.x * scale,
+    top: fit.y - fit.crop.y * scale,
+    width: natural.width * scale,
+    height: natural.height * scale,
+  };
+}
+
+/**
+ * Text split into words and the spaces between them, for separate react-pdf runs.
+ * Browsers shape canvas text word by word, so letters are never kerned against a
+ * space; giving react-pdf one run per word and space does the same, so lines come
+ * out exactly as wide as on the canvas (and wrap at the same words).
+ */
+export function wordRuns(text: string): string[] {
+  return text.split(/( +)/).filter((run) => run.length > 0);
 }

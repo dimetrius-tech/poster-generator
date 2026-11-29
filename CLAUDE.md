@@ -57,8 +57,13 @@ Rules:
   large data URLs in localStorage (~5 MB limit).
 - Konva and react-pdf are browser-only. Load the editor and the PDF export with
   `next/dynamic` and `ssr: false`, and keep them in `"use client"` components.
-- Known risk: text wrapping can differ slightly between Konva and react-pdf. Check it visually
-  whenever text rendering changes.
+- Text in the PDF must match Konva. Three rules keep it so (see `src/features/pdf/layout.ts`):
+  text is moved by `textOffsetY` (font metrics in `FONT_METRICS`), it's shaped word by word
+  (`wordRuns`, as browsers do), and fontkit is patched to apply each kerning lookup once
+  (`patches/fontkit@3.0.0.patch`, guarded by `fontkitPatch.test.ts`).
+- `tests/e2e/pdfVisual.spec.ts` compares the exported PDF with the canvas pixel by pixel. Run
+  `pnpm test:e2e` whenever text, fonts or any renderer changes. Adding a font means adding its
+  metrics to `FONT_METRICS` (a unit test checks them against the TTF).
 
 ## Project structure (target)
 
@@ -115,7 +120,7 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test`. Al
       page sizes A3/A4/A5/US Letter in portrait and landscape.
 - [x] **Phase 4 – Templates & persistence:** image upload (PNG/JPEG, other formats converted; blobs in
       IndexedDB), 3–5 starter templates, autosaved drafts, a drafts list, JSON import/export of a poster.
-- [ ] **Phase 5 – PDF export:** react-pdf mapping for all element types, embedded fonts,
+- [x] **Phase 5 – PDF export:** react-pdf mapping for all element types, embedded fonts,
       export button with a loading state.
 - [ ] **Phase 6 – Polish:** landing page, empty states, accessibility, a "desktop recommended" notice
       on small screens, README with screenshots/GIF and an architecture section.

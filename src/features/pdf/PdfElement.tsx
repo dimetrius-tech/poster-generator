@@ -1,13 +1,24 @@
 import type { PosterElement } from "@/lib/document/schema";
 
+import { PdfImage } from "./PdfImage";
 import { PdfLabel } from "./PdfLabel";
 import { PdfPrice } from "./PdfPrice";
+import { PdfQr } from "./PdfQr";
 import { PdfShape } from "./PdfShape";
 import { PdfText } from "./PdfText";
+import type { ResolvedImages } from "./resolvedImages";
 
-/** Draws one element. Images and QR codes arrive in the next step; until then the
- * export is blocked for posters that have them (see exportProblems.ts). */
-export function PdfElement({ element }: { element: PosterElement }) {
+/**
+ * Draws one element. An image box without a stored image draws nothing; the export is
+ * blocked before that can happen (see exportProblems.ts).
+ */
+export function PdfElement({
+  element,
+  images,
+}: {
+  element: PosterElement;
+  images: ResolvedImages;
+}) {
   switch (element.type) {
     case "text":
       return <PdfText element={element} />;
@@ -17,8 +28,11 @@ export function PdfElement({ element }: { element: PosterElement }) {
       return <PdfLabel element={element} />;
     case "shape":
       return <PdfShape element={element} />;
-    case "image":
     case "qr":
-      return null;
+      return <PdfQr element={element} />;
+    case "image": {
+      const image = element.assetId ? images.get(element.assetId) : undefined;
+      return image ? <PdfImage element={element} image={image} /> : null;
+    }
   }
 }

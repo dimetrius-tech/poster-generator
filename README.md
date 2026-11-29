@@ -184,3 +184,8 @@ SMOKE_URL=https://poster-generator-2wo9.netlify.app pnpm test:smoke
 - **Background removal** for product photos.
 - **Layout and colour suggestions** based on the product image or category.
 - Optional accounts and cloud-saved posters.
+
+## License
+
+[MIT](./LICENSE). The bundled fonts (Inter, Oswald, Playfair Display) are under the SIL Open
+Font License; see `public/fonts/*-OFL.txt`.

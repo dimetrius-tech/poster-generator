@@ -42,7 +42,7 @@ export function exposeTestHooks(stage: Konva.Stage | null): (() => void) | undef
     return { x: box.left + x, y: box.top + y };
   };
 
-  window.__editor = {
+  const hooks: EditorTestHooks = {
     store: useEditorStore,
     ui: useUiStore,
     getElementRect: (id) => {
@@ -75,7 +75,10 @@ export function exposeTestHooks(stage: Konva.Stage | null): (() => void) | undef
       return toPage(rect.x + rect.width / 2, rect.y + rect.height / 2);
     },
   };
+  window.__editor = hooks;
   return () => {
-    delete window.__editor;
+    // Only remove our own hooks, in case another editor instance has installed its own
+    // in the meantime (the editor gets a new instance per poster, see EditorSession).
+    if (window.__editor === hooks) delete window.__editor;
   };
 }

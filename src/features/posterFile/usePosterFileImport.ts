@@ -3,6 +3,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 
 import { POSTER_FILE_EXTENSION, PosterFileError } from "@/lib/document/posterFile";
+import { useResetOnReturn } from "@/lib/useResetOnReturn";
 
 /**
  * Picks a `.poster.json` file and imports it as a new draft. Render a hidden
@@ -15,6 +16,12 @@ export function usePosterFileImport(onError: (message: string | null) => void) {
   const inputRef = useRef<HTMLInputElement>(null);
   const busy = useRef(false);
   const [importing, setImporting] = useState(false);
+  // A full page load follows a successful import; if the browser later restores this
+  // page from its back/forward cache, it must not still be "Importing…".
+  useResetOnReturn(() => {
+    busy.current = false;
+    setImporting(false);
+  });
 
   const onChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];

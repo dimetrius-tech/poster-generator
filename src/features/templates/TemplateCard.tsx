@@ -5,6 +5,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { useResetOnReturn } from "@/lib/useResetOnReturn";
+
 import { templatePreviewUrl, type TemplateInfo } from "./catalog";
 
 /** A start-screen card that creates a new poster from a template and opens it. */
@@ -14,6 +16,12 @@ export function TemplateCard({ template }: { template: TemplateInfo }) {
   const opening = status === "opening";
   // A ref, not the state: a fast double click runs twice before React re-renders.
   const busy = useRef(false);
+  // The card stays "Opening…" when we navigate to the editor; coming back must not find
+  // it still busy (it would ignore clicks).
+  useResetOnReturn(() => {
+    busy.current = false;
+    setStatus("idle");
+  });
 
   const open = async () => {
     if (busy.current) return;

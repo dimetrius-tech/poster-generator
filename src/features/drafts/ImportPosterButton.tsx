@@ -5,11 +5,15 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { usePosterFileImport } from "@/features/posterFile/usePosterFileImport";
+import { useResetOnReturn } from "@/lib/useResetOnReturn";
 
 /** Imports a `.poster.json` file (e.g. saved in another browser) as a new poster. */
 export function ImportPosterButton() {
   const [error, setError] = useState<string | null>(null);
   const { pick, importing, inputProps } = usePosterFileImport(setError);
+  // The start screen is kept alive while you're in the editor: an old error must not
+  // still be there when you come back.
+  useResetOnReturn(() => setError(null));
 
   return (
     <div className="flex flex-col items-end gap-1">

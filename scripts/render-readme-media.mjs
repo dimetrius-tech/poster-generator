@@ -1,6 +1,8 @@
 // Records the README's demo GIF and screenshots from the real app:
-//   docs/media/demo.gif           start screen → template → edit → Download PDF → the PDF
+//   docs/media/demo.gif           start screen → template → edit → snap → Download PDF → the PDF
 //   docs/media/start-screen.png   docs/media/editor.png   docs/media/pdf.png
+//   docs/media/snapping.png       an element mid-drag, with the alignment guides
+//   docs/media/pdf-vs-canvas.png  the editor's canvas next to the downloaded PDF
 //
 // The GIF is encoded in the browser with gifenc (no ffmpeg needed). A fake cursor is
 // drawn into the page so viewers can follow the clicks.
@@ -122,13 +124,56 @@ try {
   await shot(1200);
   await still("editor.png");
 
-  // 5. Download the PDF.
+  // 5. Drag the badge to the page's centre: it snaps, and guides show what it lines up with.
+  // Konva puts itself on window (for its devtools), which tells us where things are drawn.
+  const rectOf = (name) =>
+    page.evaluate((name) => {
+      const stage = window.Konva.stages.find((s) => s.container().checkVisibility());
+      const node = stage.findOne(name);
+      const r = node.getClientRect({ skipShadow: true });
+      const box = stage.container().getBoundingClientRect();
+      return { x: box.left + r.x, y: box.top + r.y, width: r.width, height: r.height };
+    }, name);
+  const badge = await rectOf("#badge");
+  const sheet = await rectOf(".page");
+  const from = { x: badge.x + badge.width / 2, y: badge.y + badge.height / 2 };
+  // A little past the centre and down: it snaps to the centre line and to the headline.
+  const to = { x: sheet.x + sheet.width / 2 + 3, y: from.y + 5 };
+  await clickOn(page.getByRole("button", { name: "Label: LIMITED OFFER" }));
+  await page.mouse.move(from.x, from.y);
+  await shot(300);
+  await page.mouse.down();
+  for (let i = 1; i <= 6; i++) {
+    const t = i / 6;
+    await page.mouse.move(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, {
+      steps: 3,
+    });
+    await shot(70);
+  }
+  await page.waitForTimeout(200);
+  await shot(1200);
+  await still("snapping.png");
+  await page.mouse.up();
+  await page.evaluate((p) => (window.__demoMouse = p), to);
+  await page.getByRole("status").filter({ hasText: "Saved" }).waitFor();
+  await shot(500);
+
+  // 6. Download the PDF.
   const download = page.waitForEvent("download");
   await clickOn(page.getByRole("button", { name: "Download PDF" }));
   await shot(400);
   const pdf = await readFile(await (await download).path());
 
-  // 6. Render the PDF (pdf.js) as the last frame, and encode the GIF (gifenc).
+  // The page as drawn on the canvas (no selection), for the side-by-side picture.
+  await page.keyboard.press("Escape"); // deselect
+  await page.waitForTimeout(200);
+  const canvasPage = await page.evaluate(() => {
+    const stage = window.Konva.stages.find((s) => s.container().checkVisibility());
+    const r = stage.findOne(".page").getClientRect({ skipShadow: true });
+    return stage.toDataURL({ ...r, pixelRatio: 1600 / r.height }).split(",")[1];
+  });
+
+  // 7. Render the PDF (pdf.js) as the last frame, and encode the GIF (gifenc).
   const encoder = await browser.newPage({ viewport: VIEWPORT });
   const lib = (file) => {
     const dirs = { gifenc: "node_modules/gifenc/dist", pdfjs: "node_modules/pdfjs-dist/build" };
@@ -181,6 +226,61 @@ try {
   await writeFile(path.join(OUT, "pdf.png"), pdfPng);
   frames.push({ png: pdfPng, delay: 3000 });
 
+  // The canvas and the PDF side by side, at the same size.
+  const sideBySide = await encoder.evaluate(
+    async ({ libs, pdfBase64, canvasBase64 }) => {
+      const pdfjs = await import(`${libs}/pdfjs/pdf.min.mjs`);
+      pdfjs.GlobalWorkerOptions.workerSrc = `${libs}/pdfjs/pdf.worker.min.mjs`;
+      const SHEET_H = 1600;
+      const data = Uint8Array.from(atob(pdfBase64), (c) => c.charCodeAt(0));
+      const pdfPage = await (await pdfjs.getDocument({ data }).promise).getPage(1);
+      const viewport = pdfPage.getViewport({
+        scale: SHEET_H / pdfPage.getViewport({ scale: 1 }).height,
+      });
+      const pdfSheet = document.createElement("canvas");
+      pdfSheet.width = viewport.width;
+      pdfSheet.height = viewport.height;
+      await pdfPage.render({ canvasContext: pdfSheet.getContext("2d"), viewport, canvas: pdfSheet })
+        .promise;
+      const canvasSheet = new Image();
+      canvasSheet.src = `data:image/png;base64,${canvasBase64}`;
+      await canvasSheet.decode();
+
+      const W = pdfSheet.width;
+      const GAP = 140;
+      const PAD = 100;
+      const frame = document.createElement("canvas");
+      frame.width = PAD * 2 + W * 2 + GAP;
+      frame.height = PAD + SHEET_H + 200;
+      const ctx = frame.getContext("2d");
+      ctx.fillStyle = "#f1f5f9";
+      ctx.fillRect(0, 0, frame.width, frame.height);
+      const sheets = [
+        [canvasSheet, "Editor", "Konva canvas"],
+        [pdfSheet, "Exported PDF", "react-pdf, vector"],
+      ];
+      sheets.forEach(([sheet, title, subtitle], i) => {
+        const x = PAD + i * (W + GAP);
+        ctx.save();
+        ctx.shadowColor = "rgba(15, 23, 42, .2)";
+        ctx.shadowBlur = 40;
+        ctx.shadowOffsetY = 12;
+        ctx.drawImage(sheet, x, PAD, W, SHEET_H);
+        ctx.restore();
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "600 48px system-ui, sans-serif";
+        ctx.fillText(title, x + W / 2, PAD + SHEET_H + 90);
+        ctx.fillStyle = "#475569";
+        ctx.font = "36px system-ui, sans-serif";
+        ctx.fillText(subtitle, x + W / 2, PAD + SHEET_H + 145);
+      });
+      return frame.toDataURL("image/png").split(",")[1];
+    },
+    { libs: LIBS, pdfBase64: pdf.toString("base64"), canvasBase64: canvasPage },
+  );
+  await writeFile(path.join(OUT, "pdf-vs-canvas.png"), Buffer.from(sideBySide, "base64"));
+
   const gif = await encoder.evaluate(
     async ({ libs, frames, width }) => {
       const { GIFEncoder, quantize, applyPalette } = await import(`${libs}/gifenc/gifenc.esm.js`);
@@ -219,7 +319,11 @@ try {
   console.log(
     `${OUT}/demo.gif: ${frames.length} frames, ${(gifBytes.length / 1024).toFixed(0)} KB`,
   );
-  console.log(`${OUT}/start-screen.png, ${OUT}/editor.png, ${OUT}/pdf.png`);
+  console.log(
+    ["start-screen", "editor", "snapping", "pdf", "pdf-vs-canvas"]
+      .map((name) => `${OUT}/${name}.png`)
+      .join(", "),
+  );
 } finally {
   await browser.close();
 }

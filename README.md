@@ -6,7 +6,7 @@ template. No sign-up: everything stays in your browser.
 
 **Live demo:** https://poster-generator-2wo9.netlify.app
 
-![Demo: open a template, edit the headline and price, download the PDF](docs/media/demo.gif)
+![Demo: open a template, edit the headline and price, snap the badge to the centre, download the PDF](docs/media/demo.gif)
 
 ## Features
 
@@ -25,6 +25,11 @@ template. No sign-up: everything stays in your browser.
 | Start screen                                 | Editor                           | Exported PDF               |
 | -------------------------------------------- | -------------------------------- | -------------------------- |
 | ![Start screen](docs/media/start-screen.png) | ![Editor](docs/media/editor.png) | ![PDF](docs/media/pdf.png) |
+
+Elements snap to the page's centre and edges and to each other, with guides showing what they line
+up with:
+
+![Dragging the "Limited offer" badge: it snaps to the page's centre line, and a guide shows it lines up with the headline](docs/media/snapping.png)
 
 ## Architecture
 
@@ -72,6 +77,8 @@ src/
 ```
 
 ## How the PDF matches the canvas
+
+![The same poster in the editor and in the exported PDF, side by side](docs/media/pdf-vs-canvas.png)
 
 Konva draws with the browser's text engine; react-pdf lays text out itself with fontkit. Out of
 the box, the PDF differed from the canvas in several ways. Each was measured and fixed:

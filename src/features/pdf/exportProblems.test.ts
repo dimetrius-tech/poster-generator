@@ -59,12 +59,8 @@ describe("findExportProblems", () => {
     expect(findExportProblems(doc, everyAsset).map((p) => p.elementId)).toEqual(["e1", "e0"]);
   });
 
-  // Temporary until the PDF can draw them (next step of PDF export).
-  it("blocks complete images and QR codes for now", () => {
+  it("accepts stored images and readable QR codes", () => {
     const doc = poster({ type: "image", assetId: "a" }, { type: "qr", value: "https://x.y" });
-    expect(findExportProblems(doc, everyAsset).map((p) => p.message)).toEqual([
-      "QR: x.y: QR codes can't be exported to PDF yet",
-      "Image: images can't be exported to PDF yet",
-    ]);
+    expect(findExportProblems(doc, everyAsset)).toEqual([]);
   });
 });

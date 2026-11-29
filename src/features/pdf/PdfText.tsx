@@ -3,6 +3,7 @@ import { Text, View } from "@react-pdf/renderer";
 import type { TextElement } from "@/lib/document/schema";
 
 import { pdfBox, pdfFontWeight, textOffsetY } from "./layout";
+import { PdfRuns } from "./PdfRuns";
 
 /** Wrapped text in a fixed-width box, like TextNode. */
 export function PdfText({ element }: { element: TextElement }) {
@@ -19,7 +20,7 @@ export function PdfText({ element }: { element: TextElement }) {
           lineHeight: element.lineHeight,
         }}
       >
-        {element.text}
+        <PdfRuns text={element.text} />
       </Text>
     </View>
   );

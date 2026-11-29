@@ -13,10 +13,8 @@ export type Session = { status: "ready" } | { status: "not-found"; message: stri
  * after a client-side navigation the editor renders before the address is updated, so
  * it would still show the previous page's URL.
  *
- * The session is decided once per page load. A client-side navigation from one
- * `/editor?…` URL to another keeps the editor mounted, so links that switch to a
- * different poster from inside the editor must do a full page load (`<a href>` or
- * `window.location.assign`), never a Next.js `<Link>`.
+ * Called once per editor instance. EditorSession starts a new editor instance when the
+ * address names a different poster, so client-side links between posters work too.
  */
 export function openSession(id: string | null): Session {
   const ui = useUiStore.getState();

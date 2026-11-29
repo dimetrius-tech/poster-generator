@@ -7,7 +7,7 @@ import { Group, Layer, Rect, Stage } from "react-konva";
 
 import { sortByZIndex, useEditorStore } from "@/lib/store/editorStore";
 
-import { setCanvasStage } from "./canvasStage";
+import { clearCanvasStage, setCanvasStage } from "./canvasStage";
 import { GuidesLayer } from "./GuidesLayer";
 import { ImageDropZone } from "./ImageDropZone";
 import { exposeTestHooks } from "./testHooks";
@@ -46,8 +46,9 @@ export function Canvas({ viewport, zoom }: CanvasProps) {
 
   useEffect(() => exposeTestHooks(stageRef.current), []);
   useEffect(() => {
-    setCanvasStage(stageRef.current);
-    return () => setCanvasStage(null);
+    const stage = stageRef.current;
+    setCanvasStage(stage);
+    return () => clearCanvasStage(stage);
   }, []);
 
   // Clicking empty space (outside the page, or the page background) clears the selection.

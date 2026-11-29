@@ -12,6 +12,14 @@ export function setCanvasStage(stage: Konva.Stage | null) {
   current = stage;
 }
 
+/**
+ * Forgets `stage` if it's still the registered one. Another editor instance (the
+ * editor gets a new one per poster, see EditorSession) may have registered since.
+ */
+export function clearCanvasStage(stage: Konva.Stage | null) {
+  if (current === stage) current = null;
+}
+
 const THUMBNAIL_WIDTH = 320;
 
 /**

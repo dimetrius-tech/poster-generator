@@ -1,6 +1,7 @@
 "use client";
 
 import { DraftCard } from "./DraftCard";
+import { ImportPosterButton } from "./ImportPosterButton";
 import { useDrafts } from "./useDrafts";
 
 /** "Your posters": the drafts saved in this browser. */
@@ -9,11 +10,14 @@ export function DraftsSection() {
 
   return (
     <section aria-labelledby="drafts-heading" className="space-y-4">
-      <div className="flex items-baseline justify-between">
-        <h2 id="drafts-heading" className="text-lg font-semibold">
-          Your posters
-        </h2>
-        <p className="text-sm text-muted-foreground">Saved in this browser</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 id="drafts-heading" className="text-lg font-semibold">
+            Your posters
+          </h2>
+          <p className="text-sm text-muted-foreground">Saved in this browser</p>
+        </div>
+        <ImportPosterButton />
       </div>
       {drafts === null ? (
         <div className="h-40 animate-pulse rounded-lg bg-muted" aria-hidden="true" />

@@ -1,6 +1,7 @@
 import { createStore, del, get, set, type UseStore } from "idb-keyval";
 import { z } from "zod";
 
+import { assetIdsOf } from "@/lib/document/assetIds";
 import { newId } from "@/lib/document/newId";
 import { DocumentParseError, parseDocument } from "@/lib/document/migrations";
 import type { PosterDocument } from "@/lib/document/schema";
@@ -94,15 +95,10 @@ export function duplicateDraft(id: string): string | null {
   return copy.id;
 }
 
-/** Image asset ids a document uses. */
-export function assetIdsOf(document: PosterDocument): string[] {
-  return document.elements.flatMap((el) => (el.type === "image" && el.assetId ? [el.assetId] : []));
-}
-
 /** Assets used by `removed` and by none of `remaining`, so they can be deleted. */
 export function orphanedAssets(removed: PosterDocument, remaining: PosterDocument[]): string[] {
   const stillUsed = new Set(remaining.flatMap(assetIdsOf));
-  return [...new Set(assetIdsOf(removed))].filter((id) => !stillUsed.has(id));
+  return assetIdsOf(removed).filter((id) => !stillUsed.has(id));
 }
 
 /** Deletes a draft, its thumbnail, and images no other draft uses. */

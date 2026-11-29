@@ -4,9 +4,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { TEMPLATES, templatePreviewUrl } from "@/features/templates/catalog";
+import { assetIdsOf } from "@/lib/document/assetIds";
 import { parseDocument } from "@/lib/document/migrations";
 import { DOCUMENT_VERSION } from "@/lib/document/schema";
-import { assetIdsOf } from "@/lib/storage/drafts";
 import { FONT_FAMILIES } from "@/lib/fonts/registry";
 
 import { TEMPLATE_SOURCES } from ".";
@@ -25,7 +25,7 @@ describe.each(TEMPLATES)("template $id", ({ id }) => {
   it("has a file for every image it uses, and a preview", () => {
     const used = assetIdsOf(doc);
     expect(used.length).toBeGreaterThan(0);
-    expect(Object.keys(source.assets).sort()).toEqual([...new Set(used)].sort());
+    expect(Object.keys(source.assets).sort()).toEqual([...used].sort());
     for (const url of Object.values(source.assets)) {
       expect(url).toMatch(/\.png$/);
       expect(existsSync(publicFile(url)), url).toBe(true);

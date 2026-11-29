@@ -113,7 +113,7 @@ Before saying a task is done, run `pnpm lint && pnpm typecheck && pnpm test`. Al
       (undo/redo, delete, duplicate, arrow-key nudge).
 - [x] **Phase 3 – Layout tools:** snapping and alignment guides (page center/edges, other elements),
       page sizes A3/A4/A5/US Letter in portrait and landscape.
-- [ ] **Phase 4 – Templates & persistence:** image upload (PNG/JPEG, other formats converted; blobs in
+- [x] **Phase 4 – Templates & persistence:** image upload (PNG/JPEG, other formats converted; blobs in
       IndexedDB), 3–5 starter templates, autosaved drafts, a drafts list, JSON import/export of a poster.
 - [ ] **Phase 5 – PDF export:** react-pdf mapping for all element types, embedded fonts,
       export button with a loading state.

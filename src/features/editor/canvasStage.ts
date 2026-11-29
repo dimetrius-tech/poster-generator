@@ -1,5 +1,7 @@
 import type Konva from "konva";
 
+import { dataUrlToBlob } from "@/lib/images/dataUrl";
+
 /**
  * The editor's Konva stage, for features that need to render it outside React's
  * event flow (draft thumbnails now, PDF previews later). Set by Canvas on mount.
@@ -37,11 +39,4 @@ export function captureThumbnail(): Blob | null {
   } finally {
     hidden.forEach((node) => node.visible(true));
   }
-}
-
-function dataUrlToBlob(dataUrl: string): Blob {
-  const [header, base64 = ""] = dataUrl.split(",");
-  const type = /data:([^;]+)/.exec(header ?? "")?.[1] ?? "image/png";
-  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  return new Blob([bytes], { type });
 }

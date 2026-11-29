@@ -7,6 +7,7 @@ import { beginGesture, endGesture } from "@/lib/store/history";
 
 import { parseHexColor, toPickerColor } from "./colorUtils";
 import { FieldRow } from "./FieldRow";
+import { useFinishOnHide } from "./useFinishOnHide";
 
 type ColorFieldProps = {
   id: string;
@@ -31,10 +32,22 @@ export function ColorField({ id, label, value, onChange }: ColorFieldProps) {
     setDraft(parsed ?? value);
   };
 
+  /** Done editing the hex field (blur): commit unless Escape cancelled it. */
+  const finishHex = () => {
+    if (!cancelled.current) commit();
+    cancelled.current = false;
+    setDraft(null);
+  };
+  const pickerRef = useRef<HTMLInputElement>(null);
+  const hexRef = useRef<HTMLInputElement>(null);
+  useFinishOnHide(pickerRef, endGesture);
+  useFinishOnHide(hexRef, finishHex);
+
   return (
     <FieldRow id={id} label={label}>
       <div className="flex items-center gap-1.5">
         <input
+          ref={pickerRef}
           type="color"
           aria-label={`${label} picker`}
           value={toPickerColor(value)}
@@ -44,6 +57,7 @@ export function ColorField({ id, label, value, onChange }: ColorFieldProps) {
           className="size-7 shrink-0 cursor-pointer rounded-md border bg-transparent p-0.5"
         />
         <Input
+          ref={hexRef}
           id={id}
           value={draft ?? value}
           spellCheck={false}
@@ -51,11 +65,7 @@ export function ColorField({ id, label, value, onChange }: ColorFieldProps) {
           className="h-7 font-mono text-xs uppercase"
           onChange={(e) => setDraft(e.target.value)}
           onFocus={() => setDraft(value)}
-          onBlur={() => {
-            if (!cancelled.current) commit();
-            cancelled.current = false;
-            setDraft(null);
-          }}
+          onBlur={finishHex}
           onKeyDown={(e) => {
             if (e.key === "Enter") commit();
             if (e.key === "Escape") {

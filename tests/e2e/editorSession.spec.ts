@@ -152,3 +152,89 @@ test("an import error on the start screen is gone after a trip to the editor", a
   await backToStart(page);
   await expect(error).toBeHidden();
 });
+
+// Browser Back hides the editor without telling a focused field it lost focus.
+test("a colour typed just before browser Back is saved", async ({ page }) => {
+  await page.goto("/");
+  await useTemplate(page, "Electronics deal");
+  await page.evaluate(() => window.__editor!.store.getState().selectElement("headline"));
+  await page.getByRole("textbox", { name: "Text color", exact: true }).fill("#123456");
+
+  await page.goBack(); // with the field still focused
+  await page.waitForURL(/\/$/);
+  await page.goForward();
+  await page.waitForFunction(() => window.__editor !== undefined);
+  await page.evaluate(() => window.__editor!.store.getState().selectElement("headline"));
+  await expect(page.getByRole("textbox", { name: "Text color", exact: true })).toHaveValue(
+    "#123456",
+  );
+});
+
+test("leaving with the colour picker focused doesn't merge later edits into one undo", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await useTemplate(page, "Electronics deal");
+  await page.evaluate(() => window.__editor!.store.getState().selectElement("headline"));
+  await page.getByLabel("Text color picker").focus();
+  await page.goBack();
+  await page.waitForURL(/\/$/);
+  await page.goForward();
+  await page.waitForFunction(() => window.__editor !== undefined);
+
+  const steps = () =>
+    page.evaluate(() => window.__editor!.store.temporal.getState().pastStates.length);
+  const before = await steps();
+  await update(page, "headline", { x: 10 });
+  await update(page, "headline", { x: 20 });
+  expect((await steps()) - before).toBe(2);
+});
+
+test("a number typed just before browser Back is saved", async ({ page }) => {
+  await page.goto("/");
+  await useTemplate(page, "Electronics deal");
+  await page.evaluate(() => window.__editor!.store.getState().selectElement("headline"));
+  await page.getByRole("textbox", { name: "X", exact: true }).fill("123");
+
+  await page.goBack(); // with the field still focused
+  await page.waitForURL(/\/$/);
+  await page.goForward();
+  await page.waitForFunction(() => window.__editor !== undefined);
+  const x = await page.evaluate(
+    () => window.__editor!.store.getState().document.elements.find((e) => e.id === "headline")!.x,
+  );
+  expect(x).toBe(123);
+});
+
+test("the last save while leaving doesn't put ?draft= in the start screen's address", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await useTemplate(page, "Electronics deal");
+  await update(page, "headline", { x: 77 }); // not saved yet (within the autosave delay)
+  await backToStart(page);
+  await expect(page.getByRole("link", { name: 'Open "Electronics deal"' })).toBeVisible();
+  expect(new URL(page.url()).search).toBe("");
+});
+
+test("coming back opens the poster as saved, e.g. renamed on the start screen", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await useTemplate(page, "Electronics deal");
+  await backToStart(page);
+  await page.getByRole("button", { name: 'Rename "Electronics deal"' }).click();
+  await page.getByRole("textbox", { name: "Poster name" }).fill("Headphones sale");
+  await page.keyboard.press("Enter");
+
+  await page.getByRole("link", { name: 'Open "Headphones sale"' }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Headphones sale");
+  await page.waitForFunction(() => window.__editor !== undefined);
+  await update(page, "headline", { x: 50 }); // an edit must keep the new name
+  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  const saved = await page.evaluate(
+    (id) => JSON.parse(localStorage.getItem(`poster-generator:draft:${id}`)!).name,
+    draftInUrl(page),
+  );
+  expect(saved).toBe("Headphones sale");
+});

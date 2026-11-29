@@ -13,8 +13,9 @@ export type Session = { status: "ready" } | { status: "not-found"; message: stri
  * after a client-side navigation the editor renders before the address is updated, so
  * it would still show the previous page's URL.
  *
- * Called once per editor instance. EditorSession starts a new editor instance when the
- * address names a different poster, so client-side links between posters work too.
+ * Called once per editor instance. EditorSession starts a new editor instance for each
+ * visit to /editor and when the address names a different poster, so client-side links
+ * between posters work too.
  */
 export function openSession(id: string | null): Session {
   const ui = useUiStore.getState();
